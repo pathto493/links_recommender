@@ -48,7 +48,7 @@ def render_composer() -> tuple[str, int, bool]:
         text = st.text_area(
             "What's on your heart?",
             key=REFLECTION_KEY,
-            height=125,
+            height=112,
             placeholder=(
                 "Write a few words about what you are walking through, praying for, "
                 "or hoping to understand today..."
@@ -62,7 +62,7 @@ def render_composer() -> tuple[str, int, bool]:
             counter_label = f"{char_count:,} / {MAX_TEXT_LENGTH:,} characters (exceeds API limit)"
         elif char_count >= int(MAX_TEXT_LENGTH * 0.9):
             counter_cls += " ew-char-counter--warn"
-            counter_label = f"{char_count:,} / {MAX_TEXT_LENGTH:,} characters"
+            counter_label = f"{char_count:,} / {MAX_TEXT_LENGTH:,} characters (approaching limit)"
         else:
             counter_label = f"{char_count:,} / {MAX_TEXT_LENGTH:,} characters"
 
@@ -70,11 +70,17 @@ def render_composer() -> tuple[str, int, bool]:
 
         # Quick-select spiritual topic chips (populates/assists without auto-submitting)
         st.markdown('<div class="ew-section-label">Quick-select topics</div>', unsafe_allow_html=True)
+        lowered_draft = (text or "").lower()
+        selected_chip_selectors: list[str] = []
+
         chip_cols_row1 = st.columns(5)
         for idx, (topic, starter) in enumerate(TOPIC_CHIPS[:5]):
+            is_selected = bool(lowered_draft) and topic.lower() in lowered_draft
+            if is_selected:
+                selected_chip_selectors.append(f".st-key-topic_chip_{idx} button")
             with chip_cols_row1[idx]:
                 st.button(
-                    topic,
+                    f"✓ {topic}" if is_selected else topic,
                     key=f"topic_chip_{idx}",
                     use_container_width=True,
                     on_click=_on_select_topic,
@@ -83,14 +89,28 @@ def render_composer() -> tuple[str, int, bool]:
 
         chip_cols_row2 = st.columns(5)
         for idx, (topic, starter) in enumerate(TOPIC_CHIPS[5:10], start=5):
+            is_selected = bool(lowered_draft) and topic.lower() in lowered_draft
+            if is_selected:
+                selected_chip_selectors.append(f".st-key-topic_chip_{idx} button")
             with chip_cols_row2[idx - 5]:
                 st.button(
-                    topic,
+                    f"✓ {topic}" if is_selected else topic,
                     key=f"topic_chip_{idx}",
                     use_container_width=True,
                     on_click=_on_select_topic,
                     args=(topic, starter),
                 )
+
+        if selected_chip_selectors:
+            sel = ", ".join(selected_chip_selectors)
+            st.markdown(
+                f"<style>{sel} {{"
+                "background-color: var(--ew-gold-subtle) !important;"
+                "border-color: var(--ew-gold) !important;"
+                "color: var(--ew-gold) !important;"
+                "}</style>",
+                unsafe_allow_html=True,
+            )
 
         # Example reflection prompts
         with st.expander("Need inspiration? Try an example reflection", expanded=False):

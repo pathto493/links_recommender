@@ -24,7 +24,7 @@ def _render_card_html(item: dict[str, Any], rank: int, show_technical: bool) -> 
         thumb_markup = (
             '<div class="ew-thumb-fallback">'
             '<span>Eagles Wing Video</span>'
-            '<span style="font-weight:400;opacity:0.85;">Preview unavailable</span>'
+            '<span class="ew-thumb-fallback-sub">Preview unavailable</span>'
             '</div>'
             f'<img class="ew-thumb-img" src="{html.escape(thumb_url)}" '
             f'alt="Video thumbnail for {safe_title}" loading="lazy" />'
@@ -33,7 +33,7 @@ def _render_card_html(item: dict[str, Any], rank: int, show_technical: bool) -> 
         thumb_markup = (
             '<div class="ew-thumb-fallback">'
             '<span>Eagles Wing Video</span>'
-            '<span style="font-weight:400;opacity:0.85;">Preview unavailable</span>'
+            '<span class="ew-thumb-fallback-sub">Preview unavailable</span>'
             '</div>'
         )
 

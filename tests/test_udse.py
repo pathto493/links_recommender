@@ -31,6 +31,7 @@ from ui_components.constants import (
     youtube_watch_url,
 )
 from ui_components.diagnostics import NOT_RECORDED, _fmt_value
+from ui_components.theme import MIDNIGHT_GOLD_TOKENS, UDSE_CSS
 
 
 class _StubModel:
@@ -264,6 +265,34 @@ class TestUIComponentsAndGuards(unittest.TestCase):
             self.assertNotIn("1422", content, f"Hardcoded count found in {path.name}")
             self.assertNotIn("1,422", content, f"Hardcoded count found in {path.name}")
 
+    def test_midnight_gold_dark_theme_tokens_and_config(self) -> None:
+        root = Path(__file__).resolve().parent.parent
+        config_text = (root / ".streamlit" / "config.toml").read_text(encoding="utf-8")
+        self.assertIn('base = "dark"', config_text)
+        self.assertIn('backgroundColor = "#0B111C"', config_text)
+        self.assertIn('secondaryBackgroundColor = "#141E2D"', config_text)
+        self.assertIn('primaryColor = "#D4B780"', config_text)
+        self.assertIn('textColor = "#F3EFE7"', config_text)
+
+        expected_palette = {
+            "bg": "#0B111C",
+            "hero": "#121E30",
+            "surface": "#141E2D",
+            "surface_secondary": "#1C293B",
+            "border": "#2C394C",
+            "accent": "#D4B780",
+            "text_primary": "#F3EFE7",
+            "text_secondary": "#94A3B8",
+            "success": "#60A58A",
+            "error": "#E89B9B",
+        }
+        for key, hex_color in expected_palette.items():
+            self.assertEqual(MIDNIGHT_GOLD_TOKENS[key], hex_color)
+            self.assertIn(hex_color, UDSE_CSS)
+
+        self.assertNotIn("#F7F5F0", UDSE_CSS)
+        self.assertNotIn("#000000", UDSE_CSS)
+
 
 class TestStreamlitUIAppTest(unittest.TestCase):
     """End-to-end headless Streamlit UI journey using streamlit.testing.v1.AppTest."""
@@ -298,6 +327,7 @@ class TestStreamlitUIAppTest(unittest.TestCase):
             self.assertFalse(at.exception)
             draft = at.text_area(key="reflection_input").value
             self.assertIn("peace", draft.lower())
+            self.assertTrue(at.button(key="topic_chip_3").label.startswith("✓ "))
             self.assertNotIn("last_result", at.session_state)
             self.assertIn("Ready when you are", self._all_markdown(at))
             self.assertFalse(at.button(key="discover_submit_btn").disabled)

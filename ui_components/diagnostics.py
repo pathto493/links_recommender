@@ -25,13 +25,13 @@ def render_diagnostics_panel(
 
     if artifacts_ready and model_loaded:
         status_cls = "ew-status-pill ew-status-pill--ok"
-        status_text = "Artifacts Ready · Model Loaded"
+        status_text = "✓ Artifacts Ready · Model Loaded"
     elif artifacts_ready:
         status_cls = "ew-status-pill ew-status-pill--warn"
-        status_text = "Artifacts Ready · Model Lazy (Not Yet Loaded)"
+        status_text = "○ Artifacts Ready · Model Lazy (Not Yet Loaded)"
     else:
         status_cls = "ew-status-pill ew-status-pill--err"
-        status_text = "Artifacts Unavailable"
+        status_text = "✕ Artifacts Unavailable"
 
     video_count = diagnostics.get("video_count")
     video_count_str = f"{int(video_count):,}" if isinstance(video_count, int) else "Unavailable"
@@ -78,7 +78,7 @@ def render_diagnostics_panel(
     error_banner = ""
     if diagnostics.get("error"):
         error_banner = (
-            f'<p style="color:#B42318;font-size:0.84rem;margin:0 0 0.75rem 0;">'
+            f'<p class="ew-diag-error">'
             f'Artifact check error: {html.escape(str(diagnostics["error"]))}</p>'
         )
 
