@@ -95,14 +95,109 @@ def _handle_clear_manual_link() -> None:
     st.session_state[LINK_INPUT_WIDGET_KEY] = ""
 
 
-def _render_video_surface(watch_url: str, title: str) -> None:
-    """Render the single embedded YouTube player via Streamlit's native st.video()."""
+def _build_youtube_player_html(video_id: str, initial_rate: float = 1.0) -> str:
+    """Build a responsive 16:9 YouTube IFrame API player with live 1x / 2x speed toggle.
+
+    Strictly validates video_id (11-char ASCII) so no untrusted input enters the HTML.
+    """
+    if not is_valid_youtube_id(video_id):
+        raise ValueError("Invalid YouTube video ID")
+    default_rate = 2 if initial_rate >= 2.0 else 1
+    return (
+        "<!doctype html><html><head><meta charset='utf-8'>"
+        "<style>"
+        "*{box-sizing:border-box;margin:0;padding:0;}"
+        "html,body{background:#141E2D;color:#F3EFE7;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;overflow:hidden;}"
+        ".ew-yt-wrap{width:100%;}"
+        ".ew-yt-stage{position:relative;width:100%;aspect-ratio:16/9;background:#0B111C;border-radius:10px;overflow:hidden;border:1px solid #2C394C;}"
+        ".ew-yt-stage iframe,#ew-yt-player{position:absolute;inset:0;width:100%;height:100%;border:0;}"
+        ".ew-speed-bar{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 2px 2px 2px;}"
+        ".ew-speed-label{font-size:12px;font-weight:600;color:#94A3B8;letter-spacing:0.02em;}"
+        ".ew-speed-group{display:inline-flex;gap:6px;align-items:center;}"
+        ".ew-speed-btn{min-width:52px;min-height:36px;padding:6px 12px;border-radius:999px;border:1px solid #2C394C;background:#1C293B;color:#F3EFE7;font-size:13px;font-weight:650;cursor:pointer;transition:all 120ms ease;}"
+        ".ew-speed-btn:hover{border-color:#D4B780;color:#D4B780;}"
+        ".ew-speed-btn[aria-pressed='true']{background:#D4B780;color:#0B111C;border-color:#D4B780;}"
+        ".ew-speed-btn:focus-visible{outline:2px solid #D4B780;outline-offset:2px;}"
+        "</style></head><body>"
+        "<div class='ew-yt-wrap'>"
+        "<div class='ew-yt-stage'><div id='ew-yt-player'></div></div>"
+        "<div class='ew-speed-bar'>"
+        "<span class='ew-speed-label'>Playback speed</span>"
+        "<div class='ew-speed-group' role='group' aria-label='Playback speed'>"
+        "<button id='ew-spd-1' type='button' class='ew-speed-btn' aria-pressed='true'>1&times;</button>"
+        "<button id='ew-spd-2' type='button' class='ew-speed-btn' aria-pressed='false'>2&times;</button>"
+        "</div></div></div>"
+        "<script>"
+        "(function(){"
+        f"var VIDEO_ID='{video_id}';"
+        f"var rate={default_rate};"
+        "try{var saved=window.sessionStorage.getItem('ew_playback_rate');"
+        "if(saved==='1'||saved==='2'){rate=Number(saved);}}catch(e){}"
+        "var player=null;var ready=false;"
+        "var b1=document.getElementById('ew-spd-1');"
+        "var b2=document.getElementById('ew-spd-2');"
+        "function paint(){"
+        "b1.setAttribute('aria-pressed',rate===1?'true':'false');"
+        "b2.setAttribute('aria-pressed',rate===2?'true':'false');"
+        "}"
+        "function applyRate(){"
+        "if(player&&ready&&typeof player.setPlaybackRate==='function'){"
+        "try{player.setPlaybackRate(rate);}catch(e){}"
+        "}}"
+        "function setRate(next){"
+        "rate=next===2?2:1;"
+        "try{window.sessionStorage.setItem('ew_playback_rate',String(rate));}catch(e){}"
+        "paint();applyRate();"
+        "}"
+        "b1.addEventListener('click',function(){setRate(1);});"
+        "b2.addEventListener('click',function(){setRate(2);});"
+        "paint();"
+        "function mountPlayer(){"
+        "var vars={rel:0,modestbranding:1,playsinline:1,enablejsapi:1};"
+        "try{if(window.location.origin&&window.location.origin.indexOf('http')===0){vars.origin=window.location.origin;}}catch(e){}"
+        "player=new YT.Player('ew-yt-player',{"
+        "videoId:VIDEO_ID,"
+        "width:'100%',height:'100%',"
+        "playerVars:vars,"
+        "events:{"
+        "onReady:function(){ready=true;applyRate();},"
+        "onStateChange:function(ev){if(ev&&ev.data===1){applyRate();}}"
+        "}"
+        "});"
+        "}"
+        "if(window.YT&&window.YT.Player){mountPlayer();}"
+        "else{"
+        "window.onYouTubeIframeAPIReady=mountPlayer;"
+        "var tag=document.createElement('script');"
+        "tag.src='https://www.youtube.com/iframe_api';"
+        "document.head.appendChild(tag);"
+        "}"
+        "})();"
+        "</script></body></html>"
+    )
+
+
+def _render_video_surface(watch_url: str, title: str, video_id: str | None = None) -> None:
+    """Render the single responsive YouTube player with live 1x / 2x speed toggle."""
+    resolved_id = video_id
+    if not resolved_id and "v=" in watch_url:
+        resolved_id = watch_url.split("v=", 1)[1].split("&", 1)[0]
+
     try:
-        st.video(
-            watch_url,
-            alt=f"Embedded YouTube player for {title}",
-            width="stretch",
-        )
+        if resolved_id and is_valid_youtube_id(resolved_id) and hasattr(st, "iframe"):
+            player_html = _build_youtube_player_html(resolved_id)
+            st.iframe(
+                player_html,
+                width="stretch",
+                height="content",
+                alt=f"Embedded YouTube player for {title}",
+            )
+        else:
+            st.video(
+                watch_url,
+                alt=f"Embedded YouTube player for {title}",
+                width="stretch",
+            )
     except Exception:
         st.warning(
             "Unable to load the embedded player right now. "
@@ -214,7 +309,7 @@ def _render_player_body(
     safe_meta = " &bull; ".join(html.escape(part) for part in meta_parts)
 
     with st.container(key="eypi_video_frame"):
-        _render_video_surface(watch_url=watch_url, title=title)
+        _render_video_surface(watch_url=watch_url, title=title, video_id=video_id)
 
     st.markdown(
         f'<div class="ew-player-header">'

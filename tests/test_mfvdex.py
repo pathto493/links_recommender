@@ -152,6 +152,16 @@ class TestMFVDEXAppJourneys(unittest.TestCase):
     def _all_markdown(self, at: AppTest) -> str:
         return "\n".join(m.value for m in at.markdown)
 
+    def _active_players(self, at: AppTest) -> list:
+        return list(at.get("iframe")) + list(at.get("video"))
+
+    def _player_contains_id(self, player_el, video_id: str) -> bool:
+        if hasattr(player_el, "url") and video_id in str(player_el.url):
+            return True
+        if hasattr(player_el, "proto") and hasattr(player_el.proto, "srcdoc"):
+            return video_id in str(player_el.proto.srcdoc)
+        return False
+
     def test_initial_topics_collapse_expand_and_keep_selected_hidden_topic(self) -> None:
         at = AppTest.from_file(self.ui_path, default_timeout=15).run()
         self.assertFalse(at.exception)
@@ -216,10 +226,9 @@ class TestMFVDEXAppJourneys(unittest.TestCase):
             at.button(key="eypi_watch_btn_1_4").click().run()
             self.assertFalse(at.exception)
             self.assertEqual(mock_rec.call_count, 1)
-            self.assertEqual(len(at.get("video")), 1)
-            self.assertEqual(
-                at.get("video")[0].url,
-                "https://www.youtube.com/embed/eee555FFF66",
+            self.assertEqual(len(self._active_players(at)), 1)
+            self.assertTrue(
+                self._player_contains_id(self._active_players(at)[0], "eee555FFF66")
             )
             md_watch = self._all_markdown(at)
             self.assertIn("5 of 6", md_watch)
@@ -232,7 +241,7 @@ class TestMFVDEXAppJourneys(unittest.TestCase):
             # 4. Move Next -> #6 (index 5), Next disabled
             at.button(key="eypi_next_btn").click().run()
             self.assertEqual(mock_rec.call_count, 1)
-            self.assertEqual(len(at.get("video")), 1)
+            self.assertEqual(len(self._active_players(at)), 1)
             self.assertEqual(at.session_state[EYPI_ACTIVE_INDEX], 5)
             self.assertTrue(at.button(key="eypi_next_btn").disabled)
             self.assertFalse(at.button(key="eypi_prev_btn").disabled)
@@ -249,18 +258,17 @@ class TestMFVDEXAppJourneys(unittest.TestCase):
             at.button(key="mfvdex_queue_btn_1_1").click().run()
             self.assertFalse(at.exception)
             self.assertEqual(mock_rec.call_count, 1)
-            self.assertEqual(len(at.get("video")), 1)
+            self.assertEqual(len(self._active_players(at)), 1)
             self.assertEqual(at.session_state[EYPI_ACTIVE_INDEX], 1)
-            self.assertEqual(
-                at.get("video")[0].url,
-                "https://www.youtube.com/embed/bbb222CCC33",
+            self.assertTrue(
+                self._player_contains_id(self._active_players(at)[0], "bbb222CCC33")
             )
 
             # 7. Close Watch -> returns to Results, 0 embeds, Resume #2 preserved
             at.button(key="eypi_close_player_btn").click().run()
             self.assertFalse(at.exception)
             self.assertEqual(mock_rec.call_count, 1)
-            self.assertEqual(len(at.get("video")), 0)
+            self.assertEqual(len(self._active_players(at)), 0)
             self.assertEqual(at.session_state[EYPI_LAST_BROWSED_INDEX], 1)
             self.assertEqual(at.button(key="mfvdex_resume_last_btn").label, "Resume #2")
 
@@ -309,7 +317,7 @@ class TestMFVDEXAppJourneys(unittest.TestCase):
             ).run()
             at.button(key="eypi_load_link_btn").click().run()
             self.assertEqual(mock_rec.call_count, 1)
-            self.assertEqual(len(at.get("video")), 1)
+            self.assertEqual(len(self._active_players(at)), 1)
             self.assertEqual(at.session_state[EYPI_SOURCE], SOURCE_MANUAL)
             btn_keys = {b.key for b in at.button}
             self.assertNotIn("eypi_prev_btn", btn_keys)
@@ -330,7 +338,7 @@ class TestMFVDEXAppJourneys(unittest.TestCase):
 
             # Close manual player -> removes embed cleanly
             at.button(key="eypi_close_player_btn").click().run()
-            self.assertEqual(len(at.get("video")), 0)
+            self.assertEqual(len(self._active_players(at)), 0)
 
             # Switch back to Discover -> composer was unmounted; Edit search recovers from durable draft
             at.session_state[EYPI_VIEW] = VIEW_DISCOVER
@@ -359,7 +367,7 @@ class TestMFVDEXAppJourneys(unittest.TestCase):
             at.run()
             self.assertEqual(at.session_state["view_mode"], STANDARD_MODE)
             self.assertNotIn("Cosine similarity:", self._all_markdown(at))
-            self.assertEqual(len(at.get("video")), 1)
+            self.assertEqual(len(self._active_players(at)), 1)
             self.assertEqual(mock_rec.call_count, 1)
 
 

@@ -10,6 +10,7 @@ from streamlit.testing.v1 import AppTest
 from ui_components.cards import _render_rec_preview_html
 from ui_components.constants import STANDARD_MODE, TECHNICAL_MODE
 from ui_components.header import build_header_html
+from ui_components.player import _build_youtube_player_html
 from ui_components.playback_state import (
     EYPI_ACTIVE_INDEX,
     EYPI_ACTIVE_VIDEO,
@@ -137,6 +138,15 @@ class TestMVPUIRMarkupAndState(unittest.TestCase):
         self.assertEqual(len(state["last_result"]["recommendations"]), 6)
         self.assertEqual(state["last_metrics"]["inference_ms"], 5.2)
 
+    def test_youtube_player_html_has_1x_2x_speed_toggle_and_rejects_bad_ids(self) -> None:
+        html_doc = _build_youtube_player_html("dQw4w9WgXcQ")
+        self.assertIn("dQw4w9WgXcQ", html_doc)
+        self.assertIn("setPlaybackRate", html_doc)
+        self.assertIn("ew-spd-1", html_doc)
+        self.assertIn("ew-spd-2", html_doc)
+        with self.assertRaises(ValueError):
+            _build_youtube_player_html("bad-id<script>")
+
     def test_manual_load_resets_modal_view_to_player(self) -> None:
         state: dict = {}
         init_playback_state(state)
@@ -156,6 +166,16 @@ class TestMVPUIRModalAppJourneys(unittest.TestCase):
     def _all_markdown(self, at: AppTest) -> str:
         return "\n".join(m.value for m in at.markdown)
 
+    def _active_players(self, at: AppTest) -> list:
+        return list(at.get("iframe")) + list(at.get("video"))
+
+    def _player_contains_id(self, player_el, video_id: str) -> bool:
+        if hasattr(player_el, "url") and video_id in str(player_el.url):
+            return True
+        if hasattr(player_el, "proto") and hasattr(player_el.proto, "srcdoc"):
+            return video_id in str(player_el.proto.srcdoc)
+        return False
+
     def test_explicit_watch_cta_modal_navigation_integrated_queue_and_dismissal(self) -> None:
         recs = _sample_recs(10)
         mock_rec = MagicMock(return_value=_mock_outcome(recs))
@@ -165,7 +185,7 @@ class TestMVPUIRModalAppJourneys(unittest.TestCase):
 
             # Header renders cleanly with zero code blocks
             self.assertEqual(len(at.code), 0)
-            self.assertEqual(len(at.get("video")), 0)
+            self.assertEqual(len(self._active_players(at)), 0)
 
             # Select Grace (index 0) and search 10 messages
             at.button(key="topic_chip_0").click().run()
@@ -189,10 +209,9 @@ class TestMVPUIRModalAppJourneys(unittest.TestCase):
             watch_btn_8.click().run()
             self.assertFalse(at.exception)
             self.assertEqual(mock_rec.call_count, 1)
-            self.assertEqual(len(at.get("video")), 1)
-            self.assertEqual(
-                at.get("video")[0].url,
-                "https://www.youtube.com/embed/hhh888III99",
+            self.assertEqual(len(self._active_players(at)), 1)
+            self.assertTrue(
+                self._player_contains_id(self._active_players(at)[0], "hhh888III99")
             )
             self.assertIn("8 of 10", self._all_markdown(at))
             self.assertIn("eypi_watch_btn_1_0", {b.key for b in at.button})
@@ -200,7 +219,7 @@ class TestMVPUIRModalAppJourneys(unittest.TestCase):
             # Next -> #9, Previous -> #8 inside same modal, zero extra ML
             at.button(key="eypi_next_btn").click().run()
             self.assertEqual(at.session_state[EYPI_ACTIVE_INDEX], 8)
-            self.assertEqual(len(at.get("video")), 1)
+            self.assertEqual(len(self._active_players(at)), 1)
             at.button(key="eypi_prev_btn").click().run()
             self.assertEqual(at.session_state[EYPI_ACTIVE_INDEX], 7)
             self.assertEqual(mock_rec.call_count, 1)
@@ -213,23 +232,22 @@ class TestMVPUIRModalAppJourneys(unittest.TestCase):
             at.button(key="mfvdex_modal_back_to_player").click().run()
             self.assertEqual(at.session_state[EYPI_MODAL_VIEW], MODAL_VIEW_PLAYER)
             self.assertEqual(at.session_state[EYPI_ACTIVE_INDEX], 7)
-            self.assertEqual(len(at.get("video")), 1)
+            self.assertEqual(len(self._active_players(at)), 1)
 
             # Open queue again and pick #5 (index 4) -> returns to player with #5
             at.button(key="mfvdex_all_messages_btn").click().run()
             at.button(key="mfvdex_queue_btn_1_4").click().run()
             self.assertEqual(at.session_state[EYPI_MODAL_VIEW], MODAL_VIEW_PLAYER)
             self.assertEqual(at.session_state[EYPI_ACTIVE_INDEX], 4)
-            self.assertEqual(len(at.get("video")), 1)
-            self.assertEqual(
-                at.get("video")[0].url,
-                "https://www.youtube.com/embed/eee555FFF66",
+            self.assertEqual(len(self._active_players(at)), 1)
+            self.assertTrue(
+                self._player_contains_id(self._active_players(at)[0], "eee555FFF66")
             )
 
             # Dismiss modal via Close -> 0 embeds, list/reflection/metrics/last_browsed preserved
             at.button(key="eypi_close_player_btn").click().run()
             self.assertFalse(at.exception)
-            self.assertEqual(len(at.get("video")), 0)
+            self.assertEqual(len(self._active_players(at)), 0)
             self.assertIsNone(at.session_state[EYPI_ACTIVE_VIDEO])
             self.assertEqual(at.session_state[EYPI_LAST_BROWSED_INDEX], 4)
             self.assertEqual(at.button(key="mfvdex_resume_last_btn").label, "Resume #5")
@@ -239,7 +257,7 @@ class TestMVPUIRModalAppJourneys(unittest.TestCase):
             at.run()
             self.assertEqual(at.session_state["view_mode"], STANDARD_MODE)
             self.assertNotIn("view_mode_control", at.session_state)
-            self.assertEqual(len(at.get("video")), 0)
+            self.assertEqual(len(self._active_players(at)), 0)
             self.assertIsNone(at.session_state[EYPI_ACTIVE_VIDEO])
             self.assertEqual(mock_rec.call_count, 1)
 
@@ -261,7 +279,7 @@ class TestMVPUIRModalAppJourneys(unittest.TestCase):
             # Secondary More -> Watch Here opens the shared modal cleanly
             at.button(key="mfvdex_more_watch_1_1").click().run()
             self.assertFalse(at.exception)
-            self.assertEqual(len(at.get("video")), 1)
+            self.assertEqual(len(self._active_players(at)), 1)
             self.assertEqual(at.session_state[EYPI_ACTIVE_INDEX], 1)
             self.assertEqual(mock_rec.call_count, 1)
 
@@ -277,7 +295,7 @@ class TestMVPUIRModalAppJourneys(unittest.TestCase):
                 "https://youtu.be/dQw4w9WgXcQ"
             ).run()
             at.button(key="eypi_load_link_btn").click().run()
-            self.assertEqual(len(at.get("video")), 1)
+            self.assertEqual(len(self._active_players(at)), 1)
             self.assertEqual(at.session_state[EYPI_SOURCE], SOURCE_MANUAL)
             btn_keys = {b.key for b in at.button}
             self.assertNotIn("eypi_prev_btn", btn_keys)
@@ -286,7 +304,7 @@ class TestMVPUIRModalAppJourneys(unittest.TestCase):
 
             # Close modal -> removes embed, preserves manual link input
             at.button(key="eypi_close_player_btn").click().run()
-            self.assertEqual(len(at.get("video")), 0)
+            self.assertEqual(len(self._active_players(at)), 0)
             self.assertEqual(at.session_state[EYPI_LINK_INPUT], "https://youtu.be/dQw4w9WgXcQ")
             self.assertEqual(mock_rec.call_count, 0)
 
