@@ -7,19 +7,19 @@ from typing import Callable
 import streamlit as st
 
 
-def render_empty_state(has_submitted: bool = False, on_edit: Callable[[], None] | None = None) -> None:
+def render_empty_state(
+    has_submitted: bool = False,
+    on_edit: Callable[[], None] | None = None,
+) -> None:
     """Render a welcoming initial state or an empty-results state with revise action."""
     if has_submitted:
         st.markdown(
-            """
-            <div class="ew-empty-card">
-                <h2 class="ew-empty-title">No matching messages found</h2>
-                <p class="ew-empty-body">
-                    Try adjusting a few words in your reflection or picking a topic chip to search again.
-                    Eagles Wing matches against indexed video titles only.
-                </p>
-            </div>
-            """,
+            '<div class="ew-empty-card">'
+            '<h2 class="ew-empty-title">No matching messages found</h2>'
+            '<p class="ew-empty-body">'
+            "Try adjusting a few words in your reflection or picking a topic chip to search again. "
+            "Eagles Wing matches against indexed video titles only."
+            "</p></div>",
             unsafe_allow_html=True,
         )
         if on_edit is not None:
@@ -32,16 +32,13 @@ def render_empty_state(has_submitted: bool = False, on_edit: Callable[[], None] 
         return
 
     st.markdown(
-        """
-        <div class="ew-empty-card">
-            <h2 class="ew-empty-title">Ready when you are</h2>
-            <p class="ew-empty-body">
-                Type a short reflection above, or select a topic chip to get started.
-                Eagles Wing compares your words against indexed video titles using multilingual
-                semantic embeddings to surface messages that relate to your reflection.
-            </p>
-        </div>
-        """,
+        '<div class="ew-empty-card">'
+        '<h2 class="ew-empty-title">Ready when you are</h2>'
+        '<p class="ew-empty-body">'
+        "Type a short reflection above, or select a topic chip to get started. "
+        "Eagles Wing compares your words against indexed video titles using multilingual "
+        "semantic embeddings to surface messages that relate to your reflection."
+        "</p></div>",
         unsafe_allow_html=True,
     )
 
@@ -68,7 +65,7 @@ def render_collapsed_search_summary(
 ) -> None:
     """Render the compact collapsed search summary above results."""
     heading = html.escape(format_search_summary_heading(count, submitted_topic))
-    basis = html.escape(match_basis or "video titles only")
+    _ = match_basis  # Concise title-only disclosure shown once per list
 
     with st.container(border=True, key="mfvdex_search_summary"):
         with st.container(
@@ -80,12 +77,10 @@ def render_collapsed_search_summary(
             key="mfvdex_search_summary_row",
         ):
             st.markdown(
-                f"""
-                <div class="ew-summary-text">
-                    <h2 class="ew-summary-title">{heading}</h2>
-                    <p class="ew-summary-note">Matched by video title ({basis}) &bull; Tap a message to watch</p>
-                </div>
-                """,
+                f'<div class="ew-summary-text">'
+                f'<h2 class="ew-summary-title">{heading}</h2>'
+                f'<p class="ew-summary-note">Matched by video title</p>'
+                f"</div>",
                 unsafe_allow_html=True,
             )
             with st.container(
@@ -121,12 +116,10 @@ def render_results_header(count: int, match_basis: str | None = None) -> None:
     noun = "recommendation" if count == 1 else "recommendations"
     basis = html.escape(match_basis or "video titles only")
     st.markdown(
-        f"""
-        <div class="ew-results-header">
-            <h2 class="ew-results-title">Top {count} {noun}</h2>
-            <p class="ew-results-note">Match basis: {basis} &bull; Transcripts are not indexed</p>
-        </div>
-        """,
+        f'<div class="ew-results-header">'
+        f'<h2 class="ew-results-title">Top {count} {noun}</h2>'
+        f'<p class="ew-results-note">Match basis: {basis} &bull; Transcripts are not indexed</p>'
+        f"</div>",
         unsafe_allow_html=True,
     )
 

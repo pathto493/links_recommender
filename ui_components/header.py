@@ -15,13 +15,34 @@ from ui_components.playback_state import (
 )
 
 
+def build_header_html(is_technical: bool = False) -> str:
+    """Build clean, zero-indented, blank-line-free header HTML.
+
+    Avoids Markdown 4-space code-block interpretation when optional badges are absent.
+    """
+    mode_badge = '<span class="ew-mode-pill">Technical</span>' if is_technical else ""
+    parts = [
+        '<div class="ew-header-card">',
+        '<div class="ew-header-top-row">',
+        '<div class="ew-brand-kicker">Eagles Wing &bull; Video Discovery</div>',
+        mode_badge,
+        "</div>",
+        '<h1 class="ew-brand-title">Find a message for what&rsquo;s on your heart</h1>',
+        '<p class="ew-brand-subtitle">'
+        "Share a brief reflection, prayer, or question to discover relevant messages from "
+        "the Eagles Wing video catalog. Reflections are never stored or logged."
+        "</p>",
+        "</div>",
+    ]
+    return "".join(p for p in parts if p)
+
+
 def render_header() -> tuple[str, str]:
     """Render the responsive Eagles Wing header, workflow tabs, and Settings popover.
 
     Returns (active_mode, active_view).
     - Desktop shows the Midnight Gold hero banner with subtitle and privacy note.
-    - Mobile compacts the header to a single wordmark + short supporting line so the
-      main discovery composer fits in the first viewport without toolbar overlap.
+    - Mobile compacts the header to a clean wordmark + Settings row and Discover / Watch by Link bar.
     - Standard/Technical mode, privacy details, and title-only matching disclosure live
       inside the accessible Settings popover (always mounted for state continuity).
     """
@@ -29,29 +50,8 @@ def render_header() -> tuple[str, str]:
         st.session_state["view_mode"] = STANDARD_MODE
 
     is_technical = st.session_state.get("view_mode") == TECHNICAL_MODE
-    mode_badge = (
-        '<span class="ew-mode-pill">Technical</span>' if is_technical else ""
-    )
 
-    st.markdown(
-        f"""
-        <div class="ew-header-card">
-            <div class="ew-header-top-row">
-                <div class="ew-brand-kicker">Eagles Wing &bull; Video Discovery</div>
-                {mode_badge}
-            </div>
-            <h1 class="ew-brand-title">Find a message for what&rsquo;s on your heart</h1>
-            <p class="ew-brand-subtitle">
-                Share a brief reflection, prayer, or question to discover relevant messages from
-                the Eagles Wing video catalog. Reflections are never stored or logged.
-            </p>
-            <p class="ew-brand-mobile-note">
-                Private semantic title search &bull; Reflections are never stored
-            </p>
-        </div>
-        """,
-        unsafe_allow_html=True,
-    )
+    st.markdown(build_header_html(is_technical=is_technical), unsafe_allow_html=True)
 
     with st.container(
         horizontal=True,

@@ -25,12 +25,18 @@ EYPI_LINK_ERROR = "eypi_link_error"
 EYPI_VIEW = "eypi_view"
 EYPI_REFLECTION_DRAFT = "eypi_reflection_draft"
 
-# MFVDEX 1.1 minimal per-session navigation & presentation keys
+# MFVDEX 1.1 & MVPUIR 1.1.1 minimal per-session navigation & modal keys
 EYPI_COMPOSER_EXPANDED = "eypi_composer_expanded"
 EYPI_SUBMITTED_QUERY = "eypi_submitted_query"
 EYPI_SUBMITTED_TOPIC = "eypi_submitted_topic"
 EYPI_TOPICS_EXPANDED = "eypi_topics_expanded"
 EYPI_LAST_BROWSED_INDEX = "eypi_last_browsed_index"
+EYPI_MODAL_VIEW = "eypi_modal_view"
+
+# Modal internal views (single shared st.dialog)
+MODAL_VIEW_PLAYER = "player"
+MODAL_VIEW_QUEUE = "queue"
+MODAL_VIEW_OPTIONS: tuple[str, str] = (MODAL_VIEW_PLAYER, MODAL_VIEW_QUEUE)
 
 # Playback sources
 SOURCE_RECOMMENDATION = "recommendation"
@@ -72,6 +78,8 @@ def init_playback_state(state: MutableMapping[str, Any]) -> None:
         state[EYPI_TOPICS_EXPANDED] = False
     if EYPI_LAST_BROWSED_INDEX not in state:
         state[EYPI_LAST_BROWSED_INDEX] = None
+    if EYPI_MODAL_VIEW not in state or state[EYPI_MODAL_VIEW] not in MODAL_VIEW_OPTIONS:
+        state[EYPI_MODAL_VIEW] = MODAL_VIEW_PLAYER
 
 
 def detect_submitted_topic(
@@ -172,6 +180,34 @@ def close_player(state: MutableMapping[str, Any]) -> None:
     state[EYPI_ACTIVE_VIDEO] = None
     state[EYPI_SOURCE] = None
     state[EYPI_ACTIVE_INDEX] = None
+    state[EYPI_MODAL_VIEW] = MODAL_VIEW_PLAYER
+
+
+def dismiss_video_modal(state: MutableMapping[str, Any]) -> None:
+    """Authoritative modal dismissal handler.
+
+    Clears active playback state and resets modal subview to player while
+    preserving last-browsed rank, recommendations, reflection, and metrics.
+    """
+    close_player(state)
+
+
+def set_modal_view(state: MutableMapping[str, Any], modal_view: str) -> str:
+    """Switch internal view of the single shared video modal (player vs queue)."""
+    init_playback_state(state)
+    resolved = modal_view if modal_view in MODAL_VIEW_OPTIONS else MODAL_VIEW_PLAYER
+    state[EYPI_MODAL_VIEW] = resolved
+    return resolved
+
+
+def open_modal_queue(state: MutableMapping[str, Any]) -> str:
+    """Open the recommendation queue inside the existing shared video modal."""
+    return set_modal_view(state, MODAL_VIEW_QUEUE)
+
+
+def return_to_modal_player(state: MutableMapping[str, Any]) -> str:
+    """Return from the queue view to the active player inside the same modal."""
+    return set_modal_view(state, MODAL_VIEW_PLAYER)
 
 
 def select_recommendation(
@@ -212,6 +248,7 @@ def select_recommendation(
     state[EYPI_SOURCE] = SOURCE_RECOMMENDATION
     state[EYPI_ACTIVE_INDEX] = index
     state[EYPI_LAST_BROWSED_INDEX] = index
+    state[EYPI_MODAL_VIEW] = MODAL_VIEW_PLAYER
     return True
 
 
@@ -244,6 +281,7 @@ def load_manual_url(
     state[EYPI_SOURCE] = SOURCE_MANUAL
     state[EYPI_ACTIVE_INDEX] = None
     state[EYPI_LINK_ERROR] = None
+    state[EYPI_MODAL_VIEW] = MODAL_VIEW_PLAYER
     return result
 
 

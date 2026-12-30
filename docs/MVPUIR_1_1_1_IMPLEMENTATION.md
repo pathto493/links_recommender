@@ -1,0 +1,23 @@
+# Eagles Wing ML 1.1.1 — MVPUIR Implementation Note
+
+## Confirmed Defects & Root Causes
+
+| Defect | Affected File(s) | Root Cause | Correction |
+| --- | --- | --- | --- |
+| **A — Raw HTML in header** | `ui_components/header.py` (and guarded `diagnostics.py`, `states.py`, `player.py`) | Indented multiline HTML template interpolated empty `{mode_badge}` in Standard mode, creating a blank line that terminated CommonMark HTML-block parsing and turned the remaining 4+-space-indented tags into a `<pre><code>` Markdown block. | Added zero-indented, blank-line-free `build_header_html()` (and dedented HTML helpers across `states.py`, `cards.py`, `player.py`, `diagnostics.py`). |
+| **B — Watch action not discoverable** | `ui_components/cards.py`, `ui_components/theme.py` | MFVDEX styled the title button with transparent background and no border, making it look like plain text. | Restored an explicit champagne-gold primary **▶ Watch** button (`type="primary"`) on every valid recommendation row, with `Video unavailable` disabled state for invalid IDs. |
+| **C — Thumbnail & title overlap** | `ui_components/cards.py`, `ui_components/theme.py` | Placing `st.markdown(thumb)` and `st.button(title)` inside Streamlit's `horizontal=True` widget flex container caused conflicting flex widths without `min-width: 0`. | Separated visual preview into `_render_rec_preview_html()` with pure CSS flexbox (`.ew-rec-thumb` `96×60` `flex-shrink: 0` + `.ew-rec-info` `flex: 1; min-width: 0; gap: 0.7rem`), placing the native `[▶ Watch] [⋯]` action row cleanly underneath. |
+| **D — Oversized More popover** | `ui_components/cards.py` | `⋯` popover rendered a repeated large title, long matching text, full raw URL `st.code` block, and prominent external link. | Refactored `_render_more_popover()` into a compact secondary menu: **▶ Watch Here**, collapsed **Share / Copy link** expander (hiding the raw URL until tapped), subtle outlined **Open on YouTube ↗**, and Technical score caption only in Technical mode. |
+| **E — Excessive vertical spacing** | `ui_components/theme.py`, `ui_components/states.py` | Default Streamlit `1rem` block gaps stacked across containers; summary bar repeated verbose title-matching text. | Tightened scoped `.st-key-eypi_cards_grid` and card vertical gaps (`0.45–0.5rem`) and simplified summary subtitle to `Matched by video title`. |
+| **F — Deploy control interference** | `.streamlit/config.toml`, `ui_components/theme.py` | Default `client.toolbarMode = "auto"` rendered the Deploy button near the mobile header. | Configured `[client] toolbarMode = "minimal"` in the feature worktree's `.streamlit/config.toml` plus safe-area top padding. |
+| **G — Playback navigation fatigue** | `ui.py`, `ui_components/player.py`, `ui_components/playback_state.py` | Selecting a video replaced the entire Results view with an inline Watch view, unmounting the recommendation list and losing browsing position. | Implemented one shared dismissible `@st.dialog` video modal (`render_video_modal()`) with `on_dismiss=_handle_modal_dismiss`, internal `PLAYER` / `QUEUE` subviews (`EYPI_MODAL_VIEW`), and background recommendation list kept mounted in place. |
+
+## Modal Playback & State Architecture
+
+- **Authoritative state (`ui_components/playback_state.py`)**: Reuses all `EYPI_*` keys and adds `EYPI_MODAL_VIEW` (`"player"` | `"queue"`), `dismiss_video_modal()`, `open_modal_queue()`, and `return_to_modal_player()`.
+- **Single modal, single player (`ui_components/player.py`)**:
+  - `@st.dialog("Now Playing", width="large", position="center", dismissible=True, on_dismiss=_handle_modal_dismiss)` renders `_video_playback_dialog()`.
+  - **PLAYER view**: Single `_render_video_surface()` (`st.video`), full title/metadata, `← Previous` / `N of M` / `Next →`, `All M`, `Share`, `Open on YouTube ↗`, and explicit `Close`. Manual `Watch by Link` videos reuse the same modal while hiding recommendation navigation and `All M`.
+  - **QUEUE view**: Switches `EYPI_MODAL_VIEW = "queue"` inside the **same** dialog (never stacking a second dialog). Selecting any valid item updates `EYPI_ACTIVE_VIDEO` / `EYPI_ACTIVE_INDEX` / `EYPI_LAST_BROWSED_INDEX` and switches back to `PLAYER`. `← Back to video` preserves selection.
+  - **Dismissal**: Native `X`, `Escape`, backdrop click (`on_dismiss`), and `Close` all call `dismiss_video_modal()`, clearing `EYPI_ACTIVE_VIDEO`/`EYPI_ACTIVE_INDEX`/`EYPI_SOURCE` while preserving `EYPI_LAST_BROWSED_INDEX`, recommendations, reflection, and metrics.
+- **Controlled fallback**: `render_now_playing_panel()` remains available only if `st.dialog` is unsupported; both players never render simultaneously.

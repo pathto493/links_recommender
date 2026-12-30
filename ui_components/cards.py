@@ -1,7 +1,6 @@
-"""Responsive recommendation list/grid with compact mobile rows, desktop cards, and More menu."""
+"""Responsive recommendation list/grid with explicit Watch CTA and compact More menu."""
 from __future__ import annotations
 
-from collections.abc import Callable, Sequence
 import html
 from typing import Any
 
@@ -77,108 +76,100 @@ def _render_card_html(
 
     return (
         f'<div class="{card_cls}">'
-        '  <div class="ew-thumb-frame">'
-        f"    {thumb_markup}"
-        f'    <span class="ew-rank-badge">#{rank}</span>'
-        f"    {selected_badge}"
-        "  </div>"
-        '  <div class="ew-card-body">'
-        f"    {selected_row}"
-        f'    <h3 class="ew-card-title" title="{safe_title}">{safe_title}</h3>'
-        f"    {meta_markup}"
-        "  </div>"
+        '<div class="ew-thumb-frame">'
+        f"{thumb_markup}"
+        f'<span class="ew-rank-badge">#{rank}</span>'
+        f"{selected_badge}"
         "</div>"
+        '<div class="ew-card-body">'
+        f"{selected_row}"
+        f'<h3 class="ew-card-title" title="{safe_title}">{safe_title}</h3>'
+        f"{meta_markup}"
+        "</div></div>"
     )
 
 
-def _render_compact_thumb_html(
+def _render_rec_preview_html(
     item: dict[str, Any],
     rank: int,
+    show_technical: bool = False,
     is_selected: bool = False,
     is_last_viewed: bool = False,
 ) -> str:
+    """Render non-overlapping thumbnail + readable title block (horizontal on mobile, vertical on desktop)."""
     video_id = str(item.get("video_id") or "")
-    raw_title = str(item.get("title") or "Untitled video")
+    raw_title = str(item.get("title") or "Untitled video").strip()
     safe_title = html.escape(raw_title)
+    channel = str(item.get("channel") or item.get("channel_name") or "").strip()
     thumb_markup = _render_thumb_inner(video_id, safe_title)
 
-    status_badge = ""
+    status_pill = ""
     if is_selected:
-        status_badge = '<span class="ew-selected-badge">Selected</span>'
+        status_pill = '<span class="ew-inline-status ew-inline-status--selected">✓ Selected</span>'
     elif is_last_viewed:
-        status_badge = '<span class="ew-last-viewed-badge">Last viewed</span>'
+        status_pill = '<span class="ew-inline-status ew-inline-status--last">Last viewed</span>'
 
-    frame_cls = "ew-compact-thumb ew-compact-thumb--selected" if is_selected else "ew-compact-thumb"
-    return (
-        f'<div class="{frame_cls}">'
-        f"  {thumb_markup}"
-        f'  <span class="ew-rank-badge">#{rank}</span>'
-        f"  {status_badge}"
-        "</div>"
-    )
-
-
-def _format_row_button_label(
-    item: dict[str, Any],
-    has_valid_id: bool,
-    is_selected: bool,
-    is_last_viewed: bool,
-    show_technical: bool,
-) -> str:
-    raw_title = str(item.get("title") or "Untitled video").strip()
-    channel = str(item.get("channel") or item.get("channel_name") or "").strip()
-
-    if not has_valid_id:
-        return f"{raw_title} — Video unavailable"
-
-    prefix = "✓ Selected · " if is_selected else "▶ "
-    parts = [f"{prefix}{raw_title}"]
-
-    meta_bits: list[str] = []
-    if is_last_viewed and not is_selected:
-        meta_bits.append("Last viewed")
+    sub_parts: list[str] = []
     if channel:
-        meta_bits.append(channel)
+        sub_parts.append(html.escape(channel))
+    sub_html = f'<div class="ew-rec-sub">{" &bull; ".join(sub_parts)}</div>' if sub_parts else ""
+
+    tech_html = ""
     if show_technical:
         score = item.get("score")
-        if isinstance(score, (int, float)):
-            meta_bits.append(f"sim {float(score):.4f}")
+        score_text = f"{float(score):.4f}" if isinstance(score, (int, float)) else "N/A"
+        tech_html = f'<div class="ew-card-score-pill">Cosine similarity: {score_text}</div>'
 
-    if meta_bits:
-        parts.append(" · ".join(meta_bits))
-    return "\n".join(parts)
+    preview_cls = "ew-rec-preview ew-rec-preview--selected" if is_selected else "ew-rec-preview"
+    return (
+        f'<div class="{preview_cls}">'
+        '<div class="ew-rec-thumb">'
+        f"{thumb_markup}"
+        f'<span class="ew-rank-badge">#{rank}</span>'
+        "</div>"
+        '<div class="ew-rec-info">'
+        f"{status_pill}"
+        f'<h3 class="ew-rec-title" title="{safe_title}">{safe_title}</h3>'
+        f"{sub_html}"
+        f"{tech_html}"
+        "</div></div>"
+    )
 
 
 def _render_more_popover(
     item: dict[str, Any],
-    rank: int,
+    rec_index: int,
     watch_url: str,
     show_technical: bool,
     popover_key: str,
+    result_generation: int,
 ) -> None:
-    raw_title = str(item.get("title") or "Untitled video")
+    """Compact secondary action popover (no oversized headings or forced raw URLs)."""
     with st.popover(
         "⋯",
         key=popover_key,
-        help="More actions: share, open on YouTube, and match details",
+        help="More actions: Watch Here, Share link, Open on YouTube",
         width="content",
     ):
-        st.markdown(f"**#{rank} · {raw_title}**")
-        if show_technical:
-            score = item.get("score")
-            score_text = f"{float(score):.4f}" if isinstance(score, (int, float)) else "N/A"
-            st.markdown(
-                f'<div class="ew-card-score-pill">Cosine similarity: {score_text}</div>',
-                unsafe_allow_html=True,
-            )
-        st.caption("Matched by semantic similarity to indexed video title.")
-        st.caption("Copy canonical YouTube link")
-        st.code(watch_url, language=None)
+        st.button(
+            "▶ Watch Here",
+            key=f"mfvdex_more_watch_{result_generation}_{rec_index}",
+            type="secondary",
+            width="stretch",
+            on_click=_on_select_recommendation_card,
+            args=(rec_index,),
+        )
+        with st.expander("Share / Copy link", expanded=False):
+            st.code(watch_url, language=None)
         st.link_button(
             "Open on YouTube ↗",
             url=watch_url,
             width="stretch",
         )
+        if show_technical:
+            score = item.get("score")
+            score_text = f"{float(score):.4f}" if isinstance(score, (int, float)) else "N/A"
+            st.caption(f"Cosine similarity: {score_text} · Matched on video title")
 
 
 def render_recommendation_cards(
@@ -188,7 +179,7 @@ def render_recommendation_cards(
     result_generation: int = 0,
     last_browsed_index: int | None = None,
 ) -> None:
-    """Render recommendations as a compact ranked list on mobile and a 3-col grid on desktop."""
+    """Render recommendations as compact mobile rows and a 3-column desktop / 2-column tablet grid."""
     show_technical = mode == TECHNICAL_MODE
     cols_per_row = 3
 
@@ -211,102 +202,47 @@ def render_recommendation_cards(
                 with cols[col_idx]:
                     card_key = f"mfvdex_rec_card_{result_generation}_{rec_index}"
                     with st.container(border=True, key=card_key):
+                        st.markdown(
+                            _render_rec_preview_html(
+                                item=item,
+                                rank=rank,
+                                show_technical=show_technical,
+                                is_selected=is_selected,
+                                is_last_viewed=is_last_viewed,
+                            ),
+                            unsafe_allow_html=True,
+                        )
+
                         with st.container(
                             horizontal=True,
                             wrap=False,
                             vertical_alignment="center",
                             gap="small",
-                            key=f"mfvdex_rec_row_{result_generation}_{rec_index}",
+                            key=f"mfvdex_rec_actions_{result_generation}_{rec_index}",
                         ):
-                            st.markdown(
-                                _render_compact_thumb_html(
-                                    item,
-                                    rank=rank,
-                                    is_selected=is_selected,
-                                    is_last_viewed=is_last_viewed,
-                                ),
-                                unsafe_allow_html=True,
-                            )
-
-                            btn_label = _format_row_button_label(
-                                item=item,
-                                has_valid_id=has_valid_id,
-                                is_selected=is_selected,
-                                is_last_viewed=is_last_viewed,
-                                show_technical=show_technical,
-                            )
-                            st.button(
-                                btn_label,
-                                key=f"eypi_watch_btn_{result_generation}_{rec_index}",
-                                type="primary" if is_selected else "secondary",
-                                width="stretch",
-                                disabled=not has_valid_id,
-                                on_click=_on_select_recommendation_card,
-                                args=(rec_index,),
-                            )
-
                             if has_valid_id:
                                 watch_url = youtube_watch_url(video_id)
+                                st.button(
+                                    "✓ Selected" if is_selected else "▶ Watch",
+                                    key=f"eypi_watch_btn_{result_generation}_{rec_index}",
+                                    type="primary",
+                                    width="stretch",
+                                    on_click=_on_select_recommendation_card,
+                                    args=(rec_index,),
+                                )
                                 _render_more_popover(
                                     item=item,
-                                    rank=rank,
+                                    rec_index=rec_index,
                                     watch_url=watch_url,
                                     show_technical=show_technical,
                                     popover_key=f"mfvdex_more_{result_generation}_{rec_index}",
+                                    result_generation=result_generation,
                                 )
-
-
-def render_compact_recommendation_rows(
-    recommendations: Sequence[dict[str, Any]],
-    indices: Sequence[int],
-    active_index: int | None,
-    result_generation: int,
-    key_prefix: str,
-    on_select: Callable[[int], None],
-    show_technical: bool = False,
-) -> None:
-    """Render compact ranked rows for the Watch queue dialog and Up Next strip."""
-    for rec_index in indices:
-        if rec_index < 0 or rec_index >= len(recommendations):
-            continue
-        item = recommendations[rec_index]
-        rank = rec_index + 1
-        video_id = str(item.get("video_id") or "")
-        has_valid_id = is_valid_youtube_id(video_id)
-        is_selected = has_valid_id and active_index == rec_index
-
-        with st.container(
-            border=True,
-            key=f"{key_prefix}_card_{result_generation}_{rec_index}",
-        ):
-            with st.container(
-                horizontal=True,
-                wrap=False,
-                vertical_alignment="center",
-                gap="small",
-                key=f"{key_prefix}_row_{result_generation}_{rec_index}",
-            ):
-                st.markdown(
-                    _render_compact_thumb_html(
-                        item,
-                        rank=rank,
-                        is_selected=is_selected,
-                    ),
-                    unsafe_allow_html=True,
-                )
-                btn_label = _format_row_button_label(
-                    item=item,
-                    has_valid_id=has_valid_id,
-                    is_selected=is_selected,
-                    is_last_viewed=False,
-                    show_technical=show_technical,
-                )
-                st.button(
-                    btn_label,
-                    key=f"{key_prefix}_btn_{result_generation}_{rec_index}",
-                    type="primary" if is_selected else "secondary",
-                    width="stretch",
-                    disabled=not has_valid_id,
-                    on_click=on_select,
-                    args=(rec_index,),
-                )
+                            else:
+                                st.button(
+                                    "Video unavailable",
+                                    key=f"eypi_watch_btn_{result_generation}_{rec_index}",
+                                    type="secondary",
+                                    width="stretch",
+                                    disabled=True,
+                                )

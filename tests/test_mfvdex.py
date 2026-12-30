@@ -212,7 +212,7 @@ class TestMFVDEXAppJourneys(unittest.TestCase):
             self.assertIn("Matched by video title", md_results)
             self.assertEqual(len(at.text_area), 0)
 
-            # 3. Select #5 (index 4) -> focused Watch immediately with 1 embed
+            # 3. Select #5 (index 4) -> opens shared video modal with 1 embed while keeping list mounted
             at.button(key="eypi_watch_btn_1_4").click().run()
             self.assertFalse(at.exception)
             self.assertEqual(mock_rec.call_count, 1)
@@ -226,9 +226,8 @@ class TestMFVDEXAppJourneys(unittest.TestCase):
             self.assertIn("Trusting God Today", md_watch)
             self.assertIn("Eagles Wing", md_watch)
             self.assertEqual(at.button(key="mfvdex_all_messages_btn").label, "All 6")
-            # Up Next shows 2 other compact recommendations (index 5 and index 3)
-            self.assertIn("mfvdex_upnext_btn_1_5", {b.key for b in at.button})
-            self.assertIn("mfvdex_upnext_btn_1_3", {b.key for b in at.button})
+            # Background recommendation list remains mounted behind modal
+            self.assertIn("eypi_watch_btn_1_0", {b.key for b in at.button})
 
             # 4. Move Next -> #6 (index 5), Next disabled
             at.button(key="eypi_next_btn").click().run()

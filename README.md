@@ -30,7 +30,7 @@ A lightweight, database-free Python and Streamlit video discovery application po
 - `api.py` — Standalone FastAPI adapter with strict validation, streaming size limits, and rate limiting.
 - `ui.py` & `ui_components/` — Modular presentation layer (`theme.py`, `constants.py`, `header.py`, `composer.py`, `cards.py`, `playback_state.py`, `player.py`, `states.py`, `diagnostics.py`).
 - `build_index.py` — Offline index builder (CPU or Apple M4 MPS) generating `artifacts/manifest.json`, `artifacts/catalog.json`, and `artifacts/embeddings.npy`.
-- `docs/EYPI_1_0_IMPLEMENTATION.md`, `docs/EYPI_1_0_QUALIFICATION.md` & `docs/MFVDEX_1_1_QUALIFICATION.md` — EYPI 1.0 and MFVDEX 1.1 architecture, state-transition reference, and bounded qualification reports.
+- `docs/EYPI_1_0_IMPLEMENTATION.md`, `docs/EYPI_1_0_QUALIFICATION.md`, `docs/MFVDEX_1_1_QUALIFICATION.md`, `docs/MVPUIR_1_1_1_IMPLEMENTATION.md` & `docs/MVPUIR_1_1_1_QUALIFICATION.md` — EYPI 1.0, MFVDEX 1.1, and MVPUIR 1.1.1 architecture, defect root-cause, and qualification reports.
 
 ## Local Setup & Runtime (macOS)
 
@@ -78,6 +78,7 @@ Run the full offline unit test suite (no model download required):
 ```
 
 Tests cover:
+- `tests/test_mvpuir.py` — Regression suite for header HTML safety, explicit Watch CTA, compact More popover, shared dismissible video modal, integrated queue, and dismissal state cleanup.
 - `tests/test_mfvdex.py` — Pure-state and Streamlit `AppTest` verification of MFVDEX 1.1 compact topics, privacy-safe collapsed summary, Edit/Cancel search, focused Watch, `All N` queue dialog, Up Next, last-browsed resume, lost-widget-key recovery, and zero extra ML inference.
 - `tests/test_youtube_utils.py` — 31 unit tests for YouTube video ID and URL validation, canonical normalization, security rejections, and zero Streamlit/ML import isolation.
 - `tests/test_playback_state.py` — Playback state transitions, Previous/Next bounds, invalid-ID skipping, duplicate-ID positional identity, and Clear/New-Search/view-switch isolation.

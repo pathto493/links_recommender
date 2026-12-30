@@ -1,4 +1,4 @@
-"""Eagles Wing ML Recommendation Lab — Mobile-first discovery and embedded viewing app."""
+"""Eagles Wing ML Recommendation Lab — Mobile-first discovery and modal video playback."""
 from __future__ import annotations
 
 import streamlit as st
@@ -17,7 +17,6 @@ from ui_components.playback_state import (
     EYPI_RESULT_GENERATION,
     EYPI_SOURCE,
     EYPI_SUBMITTED_TOPIC,
-    SOURCE_MANUAL,
     SOURCE_RECOMMENDATION,
     VIEW_DISCOVER,
     init_playback_state,
@@ -28,7 +27,7 @@ from ui_components.playback_state import (
     reconcile_active_selection,
     select_recommendation,
 )
-from ui_components.player import render_now_playing_panel, render_watch_by_link_panel
+from ui_components.player import render_video_modal, render_watch_by_link_panel
 from ui_components.states import (
     render_collapsed_search_summary,
     render_empty_state,
@@ -114,91 +113,80 @@ recommendations = (
 )
 reconcile_active_selection(st.session_state, recommendations)
 
-has_active_video = isinstance(st.session_state.get(EYPI_ACTIVE_VIDEO), dict)
-active_source = st.session_state.get(EYPI_SOURCE)
-
 if active_view == VIEW_DISCOVER:
-    # Presentation State 3: Focused Watch (when a recommendation or active video is playing)
-    if has_active_video and active_source == SOURCE_RECOMMENDATION:
-        render_now_playing_panel(recommendations, mode=active_mode)
-    else:
-        # Show manual player at top if user switched back to Discover with a manual video open
-        if has_active_video and active_source == SOURCE_MANUAL:
-            render_now_playing_panel(recommendations, mode=active_mode)
+    has_results = bool(recommendations)
+    composer_expanded = (
+        bool(st.session_state.get(EYPI_COMPOSER_EXPANDED, True)) or not has_results
+    )
 
-        has_results = bool(recommendations)
-        composer_expanded = bool(st.session_state.get(EYPI_COMPOSER_EXPANDED, True)) or not has_results
-
-        # Presentation State 1: Discover (Composer)
-        if composer_expanded:
-            render_composer(
-                has_existing_results=has_results,
-                on_submit=_handle_submit_search,
-            )
-
-        last_error = st.session_state.get("last_error")
-        last_result = st.session_state.get("last_result")
-        last_metrics = st.session_state.get("last_metrics")
-        recommendations = (
-            last_result.get("recommendations", []) if isinstance(last_result, dict) else []
+    # Presentation State 1: Discover (Composer)
+    if composer_expanded:
+        render_composer(
+            has_existing_results=has_results,
+            on_submit=_handle_submit_search,
         )
-        has_results = bool(recommendations)
-        composer_expanded = bool(st.session_state.get(EYPI_COMPOSER_EXPANDED, True)) or not has_results
 
-        # Presentation State 2: Results (collapsed search summary + ranked list)
-        if last_error:
-            render_error_state(
-                last_error[0],
-                last_error[1],
+    last_error = st.session_state.get("last_error")
+    last_result = st.session_state.get("last_result")
+    last_metrics = st.session_state.get("last_metrics")
+    recommendations = (
+        last_result.get("recommendations", []) if isinstance(last_result, dict) else []
+    )
+    has_results = bool(recommendations)
+    composer_expanded = (
+        bool(st.session_state.get(EYPI_COMPOSER_EXPANDED, True)) or not has_results
+    )
+
+    # Presentation State 2: Results (kept mounted while video modal is active)
+    if last_error:
+        render_error_state(
+            last_error[0],
+            last_error[1],
+            on_edit=_handle_open_edit_search if not composer_expanded else None,
+        )
+    elif last_result is not None:
+        if has_results:
+            last_browsed_idx = st.session_state.get(EYPI_LAST_BROWSED_INDEX)
+            valid_last_rank = (
+                last_browsed_idx + 1
+                if isinstance(last_browsed_idx, int)
+                and 0 <= last_browsed_idx < len(recommendations)
+                else None
+            )
+            if not composer_expanded:
+                render_collapsed_search_summary(
+                    count=len(recommendations),
+                    submitted_topic=st.session_state.get(EYPI_SUBMITTED_TOPIC),
+                    match_basis=last_result.get("match_basis"),
+                    on_edit_search=_handle_open_edit_search,
+                    on_clear=_handle_clear_from_summary,
+                    last_browsed_rank=valid_last_rank,
+                    on_resume_last=_handle_resume_last_viewed,
+                )
+            active_rec_index = (
+                st.session_state.get(EYPI_ACTIVE_INDEX)
+                if st.session_state.get(EYPI_SOURCE) == SOURCE_RECOMMENDATION
+                else None
+            )
+            render_recommendation_cards(
+                recommendations,
+                mode=active_mode,
+                active_index=active_rec_index,
+                result_generation=int(st.session_state.get(EYPI_RESULT_GENERATION, 0)),
+                last_browsed_index=(
+                    last_browsed_idx if isinstance(last_browsed_idx, int) else None
+                ),
+            )
+        else:
+            render_empty_state(
+                has_submitted=True,
                 on_edit=_handle_open_edit_search if not composer_expanded else None,
             )
-        elif last_result is not None:
-            if has_results:
-                last_browsed_idx = st.session_state.get(EYPI_LAST_BROWSED_INDEX)
-                valid_last_rank = (
-                    last_browsed_idx + 1
-                    if isinstance(last_browsed_idx, int)
-                    and 0 <= last_browsed_idx < len(recommendations)
-                    else None
-                )
-                if not composer_expanded:
-                    render_collapsed_search_summary(
-                        count=len(recommendations),
-                        submitted_topic=st.session_state.get(EYPI_SUBMITTED_TOPIC),
-                        match_basis=last_result.get("match_basis"),
-                        on_edit_search=_handle_open_edit_search,
-                        on_clear=_handle_clear_from_summary,
-                        last_browsed_rank=valid_last_rank,
-                        on_resume_last=_handle_resume_last_viewed,
-                    )
-                active_rec_index = (
-                    st.session_state.get(EYPI_ACTIVE_INDEX)
-                    if st.session_state.get(EYPI_SOURCE) == SOURCE_RECOMMENDATION
-                    else None
-                )
-                render_recommendation_cards(
-                    recommendations,
-                    mode=active_mode,
-                    active_index=active_rec_index,
-                    result_generation=int(st.session_state.get(EYPI_RESULT_GENERATION, 0)),
-                    last_browsed_index=last_browsed_idx if isinstance(last_browsed_idx, int) else None,
-                )
-            else:
-                render_empty_state(
-                    has_submitted=True,
-                    on_edit=_handle_open_edit_search if not composer_expanded else None,
-                )
-        else:
-            render_empty_state(has_submitted=False)
-else:
-    # Watch by Link workflow
-    if has_active_video and active_source == SOURCE_MANUAL:
-        render_now_playing_panel(recommendations, mode=active_mode)
-        render_watch_by_link_panel()
     else:
-        render_watch_by_link_panel()
-        if has_active_video:
-            render_now_playing_panel(recommendations, mode=active_mode)
+        render_empty_state(has_submitted=False)
+else:
+    # Watch by Link workflow (kept mounted while manual video modal is active)
+    render_watch_by_link_panel()
 
     if recommendations:
         noun = "message" if len(recommendations) == 1 else "messages"
@@ -210,3 +198,7 @@ else:
 if active_mode == TECHNICAL_MODE:
     diagnostics = inspect_artifacts()
     render_diagnostics_panel(diagnostics, last_metrics=last_metrics)
+
+# Single shared dismissible video modal (renders at most 1 embedded player)
+if isinstance(st.session_state.get(EYPI_ACTIVE_VIDEO), dict):
+    render_video_modal(recommendations, mode=active_mode)
