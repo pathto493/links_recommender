@@ -4,33 +4,17 @@ import csv
 import hashlib
 import json
 from pathlib import Path
-from urllib.parse import parse_qs, urlparse
 
 import numpy as np
 from sentence_transformers import SentenceTransformer
+
+from youtube_utils import extract_youtube_video_id
 
 MODEL = "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2"
 
 
 def youtube_id(url: str) -> str | None:
-    try:
-        u = urlparse(url.strip())
-        host = (u.hostname or "").lower()
-        parts = [p for p in u.path.split("/") if p]
-        if host in ("youtube.com", "www.youtube.com", "m.youtube.com", "music.youtube.com"):
-            if u.path == "/watch":
-                candidate = parse_qs(u.query).get("v", [""])[0]
-            elif parts and parts[0] in ("shorts", "embed", "live") and len(parts) > 1:
-                candidate = parts[1]
-            else:
-                return None
-        elif host in ("youtu.be", "www.youtu.be") and parts:
-            candidate = parts[0]
-        else:
-            return None
-        return candidate if len(candidate) == 11 and all(c.isalnum() or c in "-_" for c in candidate) else None
-    except (ValueError, AttributeError):
-        return None
+    return extract_youtube_video_id(url)
 
 
 def main():

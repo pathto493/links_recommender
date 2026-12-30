@@ -11,6 +11,10 @@ from ui_components.constants import (
     TOPIC_CHIPS,
     apply_topic_to_reflection,
 )
+from ui_components.playback_state import (
+    EYPI_REFLECTION_DRAFT,
+    on_reflection_cleared,
+)
 
 REFLECTION_KEY = "reflection_input"
 COUNT_KEY = "result_count_preset"
@@ -18,16 +22,20 @@ COUNT_KEY = "result_count_preset"
 
 def _on_select_topic(topic: str, starter_phrase: str) -> None:
     current = st.session_state.get(REFLECTION_KEY, "")
-    st.session_state[REFLECTION_KEY] = apply_topic_to_reflection(
+    updated = apply_topic_to_reflection(
         current_text=current,
         topic=topic,
         starter_phrase=starter_phrase,
         max_length=MAX_TEXT_LENGTH,
     )
+    st.session_state[REFLECTION_KEY] = updated
+    st.session_state[EYPI_REFLECTION_DRAFT] = updated
 
 
 def _on_select_example(prompt_text: str) -> None:
-    st.session_state[REFLECTION_KEY] = prompt_text[:MAX_TEXT_LENGTH]
+    updated = prompt_text[:MAX_TEXT_LENGTH]
+    st.session_state[REFLECTION_KEY] = updated
+    st.session_state[EYPI_REFLECTION_DRAFT] = updated
 
 
 def _on_clear_reflection() -> None:
@@ -35,12 +43,15 @@ def _on_clear_reflection() -> None:
     st.session_state.pop("last_result", None)
     st.session_state.pop("last_metrics", None)
     st.session_state.pop("last_error", None)
+    on_reflection_cleared(st.session_state)
 
 
 def render_composer() -> tuple[str, int, bool]:
     """Render the reflection input composer and return (text, top_k, submitted)."""
     if REFLECTION_KEY not in st.session_state:
-        st.session_state[REFLECTION_KEY] = ""
+        st.session_state[REFLECTION_KEY] = str(
+            st.session_state.get(EYPI_REFLECTION_DRAFT, "")
+        )
     if COUNT_KEY not in st.session_state:
         st.session_state[COUNT_KEY] = DEFAULT_RESULT_COUNT
 
@@ -54,6 +65,7 @@ def render_composer() -> tuple[str, int, bool]:
                 "or hoping to understand today..."
             ),
         )
+        st.session_state[EYPI_REFLECTION_DRAFT] = text
 
         char_count = len(text)
         counter_cls = "ew-char-counter"
@@ -82,7 +94,7 @@ def render_composer() -> tuple[str, int, bool]:
                 st.button(
                     f"✓ {topic}" if is_selected else topic,
                     key=f"topic_chip_{idx}",
-                    use_container_width=True,
+                    width="stretch",
                     on_click=_on_select_topic,
                     args=(topic, starter),
                 )
@@ -96,7 +108,7 @@ def render_composer() -> tuple[str, int, bool]:
                 st.button(
                     f"✓ {topic}" if is_selected else topic,
                     key=f"topic_chip_{idx}",
-                    use_container_width=True,
+                    width="stretch",
                     on_click=_on_select_topic,
                     args=(topic, starter),
                 )
@@ -122,7 +134,7 @@ def render_composer() -> tuple[str, int, bool]:
                     st.button(
                         "Use",
                         key=f"example_prompt_{ex_idx}",
-                        use_container_width=True,
+                        width="stretch",
                         on_click=_on_select_example,
                         args=(prompt_text,),
                     )
@@ -151,7 +163,7 @@ def render_composer() -> tuple[str, int, bool]:
             st.button(
                 "Clear",
                 key="clear_reflection_btn",
-                use_container_width=True,
+                width="stretch",
                 disabled=not bool(text) and "last_result" not in st.session_state,
                 on_click=_on_clear_reflection,
             )
@@ -163,7 +175,7 @@ def render_composer() -> tuple[str, int, bool]:
                 "Find Matching Videos",
                 key="discover_submit_btn",
                 type="primary",
-                use_container_width=True,
+                width="stretch",
                 disabled=is_empty or is_too_long,
             )
 

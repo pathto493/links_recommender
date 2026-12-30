@@ -669,6 +669,200 @@ div[data-testid="stSpinner"] {{
 }}
 
 /* Mobile responsiveness */
+/* EYPI 1.0 — Embedded YouTube Playback & Watch by Link */
+.st-key-eypi_now_playing_panel {{
+    background-color: var(--ew-surface);
+    border: 1px solid var(--ew-border);
+    border-top: 2px solid var(--ew-gold);
+    border-radius: var(--ew-radius-lg);
+    margin: 0.85rem 0 0.95rem 0;
+}}
+
+.ew-player-header {{
+    margin-bottom: 0.35rem;
+}}
+
+.ew-player-eyebrow {{
+    font-size: 0.74rem;
+    font-weight: 700;
+    letter-spacing: 0.09em;
+    text-transform: uppercase;
+    color: var(--ew-gold);
+    margin-bottom: 0.2rem;
+}}
+
+.ew-player-title {{
+    font-size: 1.16rem;
+    font-weight: 700;
+    line-height: 1.32;
+    color: var(--ew-text);
+    margin: 0 0 0.25rem 0;
+    overflow-wrap: anywhere;
+}}
+
+.ew-player-meta {{
+    font-size: 0.83rem;
+    line-height: 1.45;
+    color: var(--ew-muted);
+    margin: 0;
+}}
+
+.st-key-eypi_video_frame {{
+    max-width: 820px;
+    margin: 0.35rem auto 0.65rem auto;
+}}
+
+.st-key-eypi_video_frame iframe,
+.st-key-eypi_video_frame video {{
+    border-radius: var(--ew-radius-md);
+    max-width: 100%;
+}}
+
+.ew-player-fallback-note {{
+    font-size: 0.79rem;
+    line-height: 1.45;
+    color: var(--ew-muted);
+    margin: 0.45rem 0 0 0;
+}}
+
+/* Subtle outlined player Close & Clear Link controls */
+.st-key-eypi_close_player_btn button,
+.st-key-eypi_clear_link_btn button,
+.st-key-eypi_prev_btn button,
+.st-key-eypi_next_btn button {{
+    border-radius: 10px !important;
+    font-weight: 550 !important;
+    padding: 0.45rem 0.85rem !important;
+}}
+
+.st-key-eypi_close_player_btn button,
+.st-key-eypi_clear_link_btn button {{
+    background-color: transparent !important;
+    color: var(--ew-text) !important;
+    border: 1px solid var(--ew-border) !important;
+}}
+
+.st-key-eypi_close_player_btn button:hover:not(:disabled),
+.st-key-eypi_clear_link_btn button:hover:not(:disabled) {{
+    background-color: var(--ew-gold-subtle) !important;
+    border-color: var(--ew-gold) !important;
+    color: var(--ew-gold) !important;
+}}
+
+/* Secondary styling for Open on YouTube links inside cards & player */
+.st-key-eypi_cards_grid div[data-testid="stLinkButton"] a,
+.st-key-eypi_player_ext_link div[data-testid="stLinkButton"] a {{
+    background-color: transparent !important;
+    color: var(--ew-text) !important;
+    border: 1px solid var(--ew-border) !important;
+    font-weight: 500 !important;
+    font-size: 0.85rem !important;
+}}
+
+.st-key-eypi_cards_grid div[data-testid="stLinkButton"] a p,
+.st-key-eypi_player_ext_link div[data-testid="stLinkButton"] a p {{
+    color: inherit !important;
+    font-weight: 500 !important;
+}}
+
+.st-key-eypi_cards_grid div[data-testid="stLinkButton"] a:hover,
+.st-key-eypi_player_ext_link div[data-testid="stLinkButton"] a:hover {{
+    background-color: var(--ew-gold-subtle) !important;
+    border-color: var(--ew-gold) !important;
+    color: var(--ew-gold) !important;
+}}
+
+/* Selected Recommendation Card Highlight */
+.ew-card-top--selected {{
+    border: 2px solid var(--ew-gold);
+    background-color: var(--ew-surface-2);
+}}
+
+.ew-selected-badge {{
+    position: absolute;
+    z-index: 3;
+    top: 0.55rem;
+    right: 0.55rem;
+    background-color: var(--ew-gold);
+    color: var(--ew-bg);
+    border-radius: 999px;
+    padding: 0.14rem 0.6rem;
+    font-size: 0.74rem;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+}}
+
+.ew-selected-row {{
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.35rem;
+    margin-bottom: 0.4rem;
+}}
+
+.ew-selected-text {{
+    font-size: 0.75rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--ew-gold);
+}}
+
+.ew-jump-link {{
+    font-size: 0.78rem;
+    font-weight: 600;
+    color: var(--ew-gold) !important;
+    text-decoration: underline;
+    text-underline-offset: 2px;
+}}
+
+.ew-jump-link:hover {{
+    color: var(--ew-gold-hover) !important;
+}}
+
+/* Watch by Link panel & text input */
+.ew-link-header {{
+    margin-bottom: 0.35rem;
+}}
+
+.ew-link-heading {{
+    font-size: 1.15rem;
+    font-weight: 700;
+    color: var(--ew-text);
+    margin: 0 0 0.2rem 0;
+}}
+
+.ew-link-subtitle {{
+    font-size: 0.9rem;
+    color: var(--ew-muted);
+    margin: 0;
+}}
+
+div[data-testid="stTextInput"] label,
+div[data-testid="stTextInput"] label p {{
+    color: var(--ew-text);
+    font-weight: 600;
+    font-size: 0.92rem;
+}}
+
+div[data-testid="stTextInput"] input {{
+    background-color: var(--ew-surface-2);
+    border: 1px solid var(--ew-border);
+    border-radius: var(--ew-radius-md);
+    color: var(--ew-text);
+    caret-color: var(--ew-gold);
+    font-size: 0.94rem;
+}}
+
+div[data-testid="stTextInput"] input:focus,
+div[data-testid="stTextInput"] input:focus-visible {{
+    border-color: var(--ew-gold);
+    outline: 2px solid var(--ew-gold);
+    outline-offset: 1px;
+    box-shadow: none;
+}}
+
 @media (max-width: 768px) {{
     .block-container {{
         padding-top: 0.75rem;
@@ -692,6 +886,22 @@ div[data-testid="stSpinner"] {{
 
     .ew-card-title {{
         min-height: auto;
+    }}
+
+    .ew-player-title {{
+        font-size: 1.04rem;
+    }}
+
+    .st-key-eypi_video_frame {{
+        max-width: 100%;
+    }}
+
+    .st-key-eypi_now_playing_panel button,
+    .st-key-eypi_now_playing_panel a,
+    .st-key-eypi_cards_grid button,
+    .st-key-eypi_cards_grid a,
+    .st-key-eypi_watch_by_link_panel button {{
+        min-height: 44px;
     }}
 
     .ew-diag-grid {{

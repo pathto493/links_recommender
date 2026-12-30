@@ -1,9 +1,15 @@
 """Shared constants, topic presets, example prompts, and pure URL/text helpers."""
 from __future__ import annotations
 
-import re
-
 from engine import MAX_TEXT_LENGTH
+from youtube_utils import (
+    extract_youtube_video_id,
+    is_valid_youtube_id,
+    normalize_youtube_url,
+    validate_youtube_url,
+    youtube_thumbnail_url,
+    youtube_watch_url,
+)
 
 RESULT_COUNT_PRESETS: tuple[int, ...] = (3, 6, 10)
 DEFAULT_RESULT_COUNT: int = 6
@@ -31,26 +37,9 @@ STANDARD_MODE = "Standard"
 TECHNICAL_MODE = "Technical"
 MODE_OPTIONS: tuple[str, str] = (STANDARD_MODE, TECHNICAL_MODE)
 
-_YOUTUBE_ID_RE = re.compile(r"^[A-Za-z0-9_-]{11}$")
-
-
-def is_valid_youtube_id(video_id: str | None) -> bool:
-    """Return True if video_id matches YouTube's 11-character ID format."""
-    return isinstance(video_id, str) and bool(_YOUTUBE_ID_RE.match(video_id))
-
-
-def youtube_watch_url(video_id: str) -> str:
-    """Construct a canonical YouTube watch URL from a validated video ID."""
-    if not is_valid_youtube_id(video_id):
-        return "https://www.youtube.com/"
-    return f"https://www.youtube.com/watch?v={video_id}"
-
-
-def youtube_thumbnail_url(video_id: str) -> str | None:
-    """Construct a standard YouTube hqdefault thumbnail URL from a video ID."""
-    if not is_valid_youtube_id(video_id):
-        return None
-    return f"https://i.ytimg.com/vi/{video_id}/hqdefault.jpg"
+VIEW_DISCOVER = "Discover"
+VIEW_WATCH_BY_LINK = "Watch by Link"
+VIEW_OPTIONS: tuple[str, str] = (VIEW_DISCOVER, VIEW_WATCH_BY_LINK)
 
 
 def apply_topic_to_reflection(
