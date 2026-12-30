@@ -107,7 +107,7 @@ def _build_youtube_player_html(video_id: str, initial_rate: float = 1.0) -> str:
         "<!doctype html><html><head><meta charset='utf-8'>"
         "<style>"
         "*{box-sizing:border-box;margin:0;padding:0;}"
-        "html,body{background:#141E2D;color:#F3EFE7;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;overflow:hidden;}"
+        "html,body{background:#141E2D;color:#F3EFE7;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;}"
         ".ew-yt-wrap{width:100%;}"
         ".ew-yt-stage{position:relative;width:100%;aspect-ratio:16/9;background:#0B111C;border-radius:10px;overflow:hidden;border:1px solid #2C394C;}"
         ".ew-yt-stage iframe,#ew-yt-player{position:absolute;inset:0;width:100%;height:100%;border:0;}"
