@@ -1,6 +1,7 @@
-"""Reflection composer, spiritual topic chips, example prompts, and count presets."""
+"""Compact reflection composer, wrapping spiritual topic chips, examples, and count presets."""
 from __future__ import annotations
 
+from collections.abc import Callable
 import streamlit as st
 
 from engine import MAX_TEXT_LENGTH
@@ -13,11 +14,15 @@ from ui_components.constants import (
 )
 from ui_components.playback_state import (
     EYPI_REFLECTION_DRAFT,
+    EYPI_TOPICS_EXPANDED,
+    cancel_edit_search,
     on_reflection_cleared,
+    toggle_topics_expanded,
 )
 
 REFLECTION_KEY = "reflection_input"
 COUNT_KEY = "result_count_preset"
+INITIAL_TOPIC_COUNT = 4
 
 
 def _on_select_topic(topic: str, starter_phrase: str) -> None:
@@ -38,6 +43,18 @@ def _on_select_example(prompt_text: str) -> None:
     st.session_state[EYPI_REFLECTION_DRAFT] = updated
 
 
+def _on_toggle_topics() -> None:
+    toggle_topics_expanded(st.session_state)
+
+
+def _on_cancel_edit() -> None:
+    last_result = st.session_state.get("last_result")
+    has_results = bool(
+        isinstance(last_result, dict) and last_result.get("recommendations")
+    )
+    cancel_edit_search(st.session_state, has_results=has_results)
+
+
 def _on_clear_reflection() -> None:
     st.session_state[REFLECTION_KEY] = ""
     st.session_state.pop("last_result", None)
@@ -46,8 +63,11 @@ def _on_clear_reflection() -> None:
     on_reflection_cleared(st.session_state)
 
 
-def render_composer() -> tuple[str, int, bool]:
-    """Render the reflection input composer and return (text, top_k, submitted)."""
+def render_composer(
+    has_existing_results: bool = False,
+    on_submit: Callable[[], None] | None = None,
+) -> tuple[str, int, bool]:
+    """Render the compact reflection composer and return (text, top_k, submitted)."""
     if REFLECTION_KEY not in st.session_state:
         st.session_state[REFLECTION_KEY] = str(
             st.session_state.get(EYPI_REFLECTION_DRAFT, "")
@@ -55,11 +75,11 @@ def render_composer() -> tuple[str, int, bool]:
     if COUNT_KEY not in st.session_state:
         st.session_state[COUNT_KEY] = DEFAULT_RESULT_COUNT
 
-    with st.container(border=True):
+    with st.container(border=True, key="mfvdex_composer_card"):
         text = st.text_area(
             "What's on your heart?",
             key=REFLECTION_KEY,
-            height=112,
+            height=96,
             placeholder=(
                 "Write a few words about what you are walking through, praying for, "
                 "or hoping to understand today..."
@@ -80,38 +100,54 @@ def render_composer() -> tuple[str, int, bool]:
 
         st.markdown(f'<div class="{counter_cls}">{counter_label}</div>', unsafe_allow_html=True)
 
-        # Quick-select spiritual topic chips (populates/assists without auto-submitting)
-        st.markdown('<div class="ew-section-label">Quick-select topics</div>', unsafe_allow_html=True)
+        # Compact wrapping topic chips: 4 initial (Grace, Faith, Healing, Peace) + "+6 more"
         lowered_draft = (text or "").lower()
+        topics_expanded = bool(st.session_state.get(EYPI_TOPICS_EXPANDED, False))
         selected_chip_selectors: list[str] = []
 
-        chip_cols_row1 = st.columns(5)
-        for idx, (topic, starter) in enumerate(TOPIC_CHIPS[:5]):
-            is_selected = bool(lowered_draft) and topic.lower() in lowered_draft
-            if is_selected:
-                selected_chip_selectors.append(f".st-key-topic_chip_{idx} button")
-            with chip_cols_row1[idx]:
+        if topics_expanded:
+            visible_indices = list(range(len(TOPIC_CHIPS)))
+        else:
+            visible_indices = list(range(INITIAL_TOPIC_COUNT))
+            # Keep any selected hidden topic identifiable after collapse
+            for idx in range(INITIAL_TOPIC_COUNT, len(TOPIC_CHIPS)):
+                topic_name = TOPIC_CHIPS[idx][0]
+                if lowered_draft and topic_name.lower() in lowered_draft:
+                    visible_indices.append(idx)
+
+        with st.container(
+            horizontal=True,
+            wrap=True,
+            vertical_alignment="center",
+            gap="small",
+            key="mfvdex_topic_chips",
+        ):
+            for idx in visible_indices:
+                topic, starter = TOPIC_CHIPS[idx]
+                is_selected = bool(lowered_draft) and topic.lower() in lowered_draft
+                if is_selected:
+                    selected_chip_selectors.append(f".st-key-topic_chip_{idx} button")
                 st.button(
                     f"✓ {topic}" if is_selected else topic,
                     key=f"topic_chip_{idx}",
-                    width="stretch",
+                    width="content",
                     on_click=_on_select_topic,
                     args=(topic, starter),
                 )
 
-        chip_cols_row2 = st.columns(5)
-        for idx, (topic, starter) in enumerate(TOPIC_CHIPS[5:10], start=5):
-            is_selected = bool(lowered_draft) and topic.lower() in lowered_draft
-            if is_selected:
-                selected_chip_selectors.append(f".st-key-topic_chip_{idx} button")
-            with chip_cols_row2[idx - 5]:
-                st.button(
-                    f"✓ {topic}" if is_selected else topic,
-                    key=f"topic_chip_{idx}",
-                    width="stretch",
-                    on_click=_on_select_topic,
-                    args=(topic, starter),
-                )
+            hidden_remaining = len(TOPIC_CHIPS) - len(visible_indices)
+            if topics_expanded:
+                toggle_label = "Fewer topics"
+            else:
+                toggle_label = f"+{hidden_remaining} more" if hidden_remaining > 0 else "Fewer topics"
+
+            st.button(
+                toggle_label,
+                key="mfvdex_topics_toggle_btn",
+                type="tertiary",
+                width="content",
+                on_click=_on_toggle_topics,
+            )
 
         if selected_chip_selectors:
             sel = ", ".join(selected_chip_selectors)
@@ -124,65 +160,85 @@ def render_composer() -> tuple[str, int, bool]:
                 unsafe_allow_html=True,
             )
 
-        # Example reflection prompts
-        with st.expander("Need inspiration? Try an example reflection", expanded=False):
-            for ex_idx, prompt_text in enumerate(EXAMPLE_PROMPTS):
-                ex_col_text, ex_col_btn = st.columns([5, 1], vertical_alignment="center")
-                with ex_col_text:
-                    st.caption(f'"{prompt_text}"')
-                with ex_col_btn:
-                    st.button(
-                        "Use",
-                        key=f"example_prompt_{ex_idx}",
-                        width="stretch",
-                        on_click=_on_select_example,
-                        args=(prompt_text,),
-                    )
-
-        st.divider()
-
-        # Controls row: result count preset + Clear + Primary Discovery Action
-        ctrl_count, ctrl_spacer, ctrl_clear, ctrl_submit = st.columns(
-            [2.4, 1.4, 1.1, 2.1],
+        # Compact control bar: 3 / 6 / 10 preset + Clear + optional Cancel
+        with st.container(
+            horizontal=True,
+            wrap=True,
             vertical_alignment="center",
-        )
-
-        with ctrl_count:
+            horizontal_alignment="distribute",
+            gap="small",
+            key="mfvdex_composer_controls",
+        ):
             selected_count = st.segmented_control(
-                "Suggestions",
+                "Messages",
                 options=list(RESULT_COUNT_PRESETS),
                 default=st.session_state[COUNT_KEY],
-                format_func=lambda n: f"{n} videos",
+                format_func=lambda n: f"{n}",
                 key="result_count_control",
+                label_visibility="collapsed",
             )
             if selected_count is None:
                 selected_count = DEFAULT_RESULT_COUNT
             st.session_state[COUNT_KEY] = int(selected_count)
 
-        with ctrl_clear:
-            st.button(
-                "Clear",
-                key="clear_reflection_btn",
-                width="stretch",
-                disabled=not bool(text) and "last_result" not in st.session_state,
-                on_click=_on_clear_reflection,
-            )
+            with st.container(
+                horizontal=True,
+                wrap=False,
+                vertical_alignment="center",
+                gap="small",
+                key="mfvdex_composer_secondary_actions",
+            ):
+                if has_existing_results:
+                    st.button(
+                        "Cancel",
+                        key="mfvdex_cancel_edit_btn",
+                        width="content",
+                        on_click=_on_cancel_edit,
+                    )
+                st.button(
+                    "Clear",
+                    key="clear_reflection_btn",
+                    width="content",
+                    disabled=not bool(text) and "last_result" not in st.session_state,
+                    on_click=_on_clear_reflection,
+                )
 
-        with ctrl_submit:
-            is_too_long = char_count > MAX_TEXT_LENGTH
-            is_empty = not bool(text.strip())
-            submitted = st.button(
-                "Find Matching Videos",
-                key="discover_submit_btn",
-                type="primary",
-                width="stretch",
-                disabled=is_empty or is_too_long,
-            )
+        # Primary gold discovery CTA
+        is_too_long = char_count > MAX_TEXT_LENGTH
+        is_empty = not bool(text.strip())
+        submitted = st.button(
+            "Find messages",
+            key="discover_submit_btn",
+            type="primary",
+            width="stretch",
+            disabled=is_empty or is_too_long,
+            on_click=on_submit,
+        )
 
         if char_count > MAX_TEXT_LENGTH:
             st.warning(
                 f"Please shorten your reflection to {MAX_TEXT_LENGTH:,} characters or fewer "
                 f"(currently {char_count:,})."
             )
+
+        # Example reflection prompts behind a labelled disclosure
+        with st.expander("Try an example reflection", expanded=False):
+            for ex_idx, prompt_text in enumerate(EXAMPLE_PROMPTS):
+                with st.container(
+                    horizontal=True,
+                    wrap=False,
+                    vertical_alignment="center",
+                    horizontal_alignment="distribute",
+                    gap="small",
+                    key=f"mfvdex_example_row_{ex_idx}",
+                ):
+                    st.caption(f'"{prompt_text}"')
+                    st.button(
+                        "Use",
+                        key=f"example_prompt_{ex_idx}",
+                        width="content",
+                        on_click=_on_select_example,
+                        args=(prompt_text,),
+                    )
 
     return text, st.session_state[COUNT_KEY], submitted

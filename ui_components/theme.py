@@ -52,10 +52,10 @@ html, body, .stApp, [data-testid="stAppViewContainer"] {{
 
 .block-container {{
     max-width: 1080px;
-    padding-top: 1.1rem;
-    padding-bottom: 2.25rem;
-    padding-left: 1.35rem;
-    padding-right: 1.35rem;
+    padding-top: calc(3.25rem + env(safe-area-inset-top, 0px));
+    padding-bottom: calc(2.25rem + env(safe-area-inset-bottom, 0px));
+    padding-left: max(1.25rem, env(safe-area-inset-left, 0px));
+    padding-right: max(1.25rem, env(safe-area-inset-right, 0px));
 }}
 
 /* Hide default Streamlit chrome clutter while keeping accessibility */
@@ -81,10 +81,38 @@ hr {{
     background-color: var(--ew-hero);
     color: var(--ew-text);
     border-radius: var(--ew-radius-lg);
-    padding: 1.2rem 1.55rem;
+    padding: 1.05rem 1.45rem;
     border: 1px solid var(--ew-border);
     border-top: 2px solid var(--ew-gold);
-    margin-bottom: 0.75rem;
+    margin-bottom: 0.6rem;
+}}
+
+.ew-header-top-row {{
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+}}
+
+.ew-mode-pill {{
+    display: inline-block;
+    background-color: var(--ew-gold-subtle);
+    color: var(--ew-gold);
+    border: 1px solid var(--ew-gold-border);
+    border-radius: 999px;
+    padding: 0.1rem 0.55rem;
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+}}
+
+.ew-brand-mobile-note {{
+    display: none;
+    font-size: 0.78rem;
+    line-height: 1.35;
+    color: var(--ew-muted);
+    margin: 0.18rem 0 0 0;
 }}
 
 .ew-brand-kicker {{
@@ -863,25 +891,222 @@ div[data-testid="stTextInput"] input:focus-visible {{
     box-shadow: none;
 }}
 
+/* MFVDEX 1.1 — Compact Search Summary, Responsive Results & Focused Watch */
+.ew-summary-text {{
+    min-width: 0;
+}}
+
+.ew-summary-title {{
+    font-size: 1.04rem;
+    font-weight: 700;
+    line-height: 1.3;
+    color: var(--ew-text);
+    margin: 0;
+}}
+
+.ew-summary-note {{
+    font-size: 0.79rem;
+    line-height: 1.35;
+    color: var(--ew-muted);
+    margin: 0.15rem 0 0 0;
+}}
+
+.st-key-mfvdex_search_summary {{
+    margin-bottom: 0.55rem;
+}}
+
+.st-key-mfvdex_topics_toggle_btn button {{
+    color: var(--ew-gold) !important;
+    font-size: 0.83rem !important;
+    font-weight: 600 !important;
+    padding: 0.25rem 0.55rem !important;
+}}
+
+.ew-compact-thumb {{
+    position: relative;
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    background-color: var(--ew-hero);
+    border: 1px solid var(--ew-border);
+    border-radius: 10px;
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}}
+
+.ew-compact-thumb--selected {{
+    border: 2px solid var(--ew-gold);
+}}
+
+.ew-last-viewed-badge {{
+    position: absolute;
+    z-index: 3;
+    bottom: 0.35rem;
+    right: 0.35rem;
+    background-color: rgba(11, 17, 28, 0.9);
+    color: var(--ew-gold);
+    border: 1px solid var(--ew-gold-border);
+    border-radius: 999px;
+    padding: 0.1rem 0.45rem;
+    font-size: 0.68rem;
+    font-weight: 650;
+}}
+
+/* Desktop (>768px): render result cards vertically inside 3-col grid */
+[class*="st-key-mfvdex_rec_row_"] {{
+    flex-direction: column !important;
+    align-items: stretch !important;
+}}
+
+[class*="st-key-eypi_watch_btn_"] button,
+[class*="st-key-mfvdex_upnext_btn_"] button {{
+    text-align: left !important;
+    justify-content: flex-start !important;
+    border-radius: 10px !important;
+    white-space: pre-line !important;
+    line-height: 1.35 !important;
+    padding: 0.45rem 0.65rem !important;
+    height: auto !important;
+}}
+
+[class*="st-key-eypi_watch_btn_"] button p,
+[class*="st-key-mfvdex_upnext_btn_"] button p {{
+    text-align: left !important;
+    font-size: 0.93rem !important;
+    line-height: 1.35 !important;
+}}
+
+/* Up Next compact rows stay horizontal on all viewports */
+[class*="st-key-mfvdex_upnext_row_"] .ew-compact-thumb {{
+    width: 96px;
+    height: 60px;
+    aspect-ratio: auto;
+    border-radius: 8px;
+}}
+
+[class*="st-key-mfvdex_upnext_row_"] .ew-rank-badge {{
+    top: 0.25rem;
+    left: 0.25rem;
+    padding: 0.06rem 0.38rem;
+    font-size: 0.7rem;
+}}
+
+.ew-watch-position {{
+    font-size: 0.86rem;
+    font-weight: 700;
+    color: var(--ew-gold);
+    white-space: nowrap;
+    text-align: center;
+    padding: 0 0.45rem;
+}}
+
+/* Tablet intermediate 2-column layout */
+@media (min-width: 641px) and (max-width: 960px) {{
+    .st-key-eypi_cards_grid div[data-testid="stHorizontalBlock"] {{
+        flex-wrap: wrap !important;
+    }}
+    .st-key-eypi_cards_grid div[data-testid="stHorizontalBlock"] > div[data-testid="stColumn"] {{
+        flex: 1 1 calc(50% - 0.75rem) !important;
+        min-width: calc(50% - 0.75rem) !important;
+    }}
+}}
+
 @media (max-width: 768px) {{
     .block-container {{
-        padding-top: 0.75rem;
-        padding-bottom: 1.75rem;
-        padding-left: 0.85rem;
-        padding-right: 0.85rem;
+        padding-top: calc(3.15rem + env(safe-area-inset-top, 0px));
+        padding-bottom: calc(1.75rem + env(safe-area-inset-bottom, 0px));
+        padding-left: max(0.85rem, env(safe-area-inset-left, 0px));
+        padding-right: max(0.85rem, env(safe-area-inset-right, 0px));
     }}
 
     .ew-header-card {{
-        padding: 1rem 1.05rem;
-        margin-bottom: 0.6rem;
+        padding: 0.55rem 0.85rem;
+        margin-bottom: 0.4rem;
+        border-radius: var(--ew-radius-md);
     }}
 
-    .ew-brand-title {{
-        font-size: 1.3rem;
+    .ew-brand-kicker {{
+        margin-bottom: 0;
+        font-size: 0.74rem;
     }}
 
+    .ew-brand-title,
     .ew-brand-subtitle {{
-        font-size: 0.86rem;
+        display: none;
+    }}
+
+    .ew-brand-mobile-note {{
+        display: block;
+    }}
+
+    div[data-testid="stTextArea"] textarea {{
+        min-height: 76px !important;
+        font-size: 0.96rem;
+        padding: 0.6rem 0.75rem;
+    }}
+
+    /* Compact ranked vertical rows on phones: 96x60 thumb + native title button + More menu */
+    [class*="st-key-mfvdex_rec_card_"] {{
+        padding: 0.35rem 0.5rem !important;
+        border-radius: var(--ew-radius-md) !important;
+    }}
+
+    [class*="st-key-mfvdex_rec_row_"] {{
+        flex-direction: row !important;
+        flex-wrap: nowrap !important;
+        align-items: center !important;
+        gap: 0.55rem !important;
+    }}
+
+    [class*="st-key-mfvdex_rec_row_"] .ew-compact-thumb {{
+        width: 96px;
+        height: 60px;
+        aspect-ratio: auto;
+        border-radius: 8px;
+    }}
+
+    [class*="st-key-mfvdex_rec_row_"] .ew-rank-badge {{
+        top: 0.2rem;
+        left: 0.2rem;
+        padding: 0.05rem 0.36rem;
+        font-size: 0.68rem;
+    }}
+
+    [class*="st-key-mfvdex_rec_row_"] .ew-selected-badge {{
+        top: 0.2rem;
+        right: 0.2rem;
+        padding: 0.05rem 0.34rem;
+        font-size: 0.64rem;
+    }}
+
+    [class*="st-key-eypi_watch_btn_"] button {{
+        background-color: transparent !important;
+        border: none !important;
+        padding: 0.2rem 0.2rem !important;
+        min-height: 60px !important;
+    }}
+
+    [class*="st-key-eypi_watch_btn_"] button[kind="primary"] {{
+        background-color: var(--ew-gold-subtle) !important;
+        border: 1px solid var(--ew-gold-border) !important;
+        color: var(--ew-gold) !important;
+    }}
+
+    [class*="st-key-eypi_watch_btn_"] button[kind="primary"] p {{
+        color: var(--ew-gold) !important;
+    }}
+
+    [class*="st-key-eypi_watch_btn_"] button p {{
+        font-size: 0.94rem !important;
+        line-height: 1.3 !important;
+    }}
+
+    [class*="st-key-mfvdex_more_"] button {{
+        min-width: 44px !important;
+        min-height: 44px !important;
+        padding: 0.25rem 0.5rem !important;
     }}
 
     .ew-card-title {{
@@ -898,10 +1123,15 @@ div[data-testid="stTextInput"] input:focus-visible {{
 
     .st-key-eypi_now_playing_panel button,
     .st-key-eypi_now_playing_panel a,
-    .st-key-eypi_cards_grid button,
-    .st-key-eypi_cards_grid a,
-    .st-key-eypi_watch_by_link_panel button {{
+    .st-key-eypi_watch_by_link_panel button,
+    .st-key-mfvdex_search_summary button,
+    .st-key-mfvdex_topbar button {{
         min-height: 44px;
+    }}
+
+    .st-key-mfvdex_topic_chips button {{
+        min-height: 40px;
+        padding: 0.25rem 0.7rem;
     }}
 
     .ew-diag-grid {{

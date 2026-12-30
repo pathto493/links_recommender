@@ -1,46 +1,109 @@
-"""Branded Eagles Wing header and Standard/Technical mode selector."""
+"""Branded Eagles Wing responsive header, workflow switcher, and Settings popover."""
 from __future__ import annotations
 
 import streamlit as st
 
-from ui_components.constants import MODE_OPTIONS, STANDARD_MODE
+from ui_components.constants import (
+    MODE_OPTIONS,
+    STANDARD_MODE,
+    TECHNICAL_MODE,
+)
+from ui_components.playback_state import (
+    EYPI_VIEW,
+    VIEW_OPTIONS,
+    set_active_view,
+)
 
 
-def render_header() -> str:
-    """Render the Eagles Wing header banner and compact mode selector.
+def render_header() -> tuple[str, str]:
+    """Render the responsive Eagles Wing header, workflow tabs, and Settings popover.
 
-    Returns the currently active mode ("Standard" or "Technical").
+    Returns (active_mode, active_view).
+    - Desktop shows the Midnight Gold hero banner with subtitle and privacy note.
+    - Mobile compacts the header to a single wordmark + short supporting line so the
+      main discovery composer fits in the first viewport without toolbar overlap.
+    - Standard/Technical mode, privacy details, and title-only matching disclosure live
+      inside the accessible Settings popover (always mounted for state continuity).
     """
     if "view_mode" not in st.session_state:
         st.session_state["view_mode"] = STANDARD_MODE
 
+    is_technical = st.session_state.get("view_mode") == TECHNICAL_MODE
+    mode_badge = (
+        '<span class="ew-mode-pill">Technical</span>' if is_technical else ""
+    )
+
     st.markdown(
-        """
+        f"""
         <div class="ew-header-card">
-            <div class="ew-brand-kicker">Eagles Wing &bull; Video Discovery</div>
+            <div class="ew-header-top-row">
+                <div class="ew-brand-kicker">Eagles Wing &bull; Video Discovery</div>
+                {mode_badge}
+            </div>
             <h1 class="ew-brand-title">Find a message for what&rsquo;s on your heart</h1>
             <p class="ew-brand-subtitle">
                 Share a brief reflection, prayer, or question to discover relevant messages from
                 the Eagles Wing video catalog. Reflections are never stored or logged.
+            </p>
+            <p class="ew-brand-mobile-note">
+                Private semantic title search &bull; Reflections are never stored
             </p>
         </div>
         """,
         unsafe_allow_html=True,
     )
 
-    col_note, col_mode = st.columns([3, 2], vertical_alignment="center")
-    with col_note:
-        st.caption("Semantic title matching · Multilingual MiniLM · Private by design")
-    with col_mode:
-        mode = st.segmented_control(
-            "View mode",
-            options=list(MODE_OPTIONS),
-            default=st.session_state["view_mode"],
-            key="view_mode_control",
+    with st.container(
+        horizontal=True,
+        vertical_alignment="center",
+        horizontal_alignment="distribute",
+        gap="small",
+        key="mfvdex_topbar",
+    ):
+        selected_view = st.segmented_control(
+            "Workflow",
+            options=list(VIEW_OPTIONS),
+            default=st.session_state[EYPI_VIEW],
+            key="eypi_view_control",
             label_visibility="collapsed",
         )
-        if mode is None:
-            mode = STANDARD_MODE
-        st.session_state["view_mode"] = mode
+        active_view = set_active_view(st.session_state, selected_view)
 
-    return st.session_state["view_mode"]
+        settings_label = "Settings · Tech" if is_technical else "Settings"
+        with st.popover(
+            settings_label,
+            icon=":material/tune:",
+            key="mfvdex_settings_popover",
+        ):
+            st.markdown("**Display mode**")
+            mode = st.segmented_control(
+                "View mode",
+                options=list(MODE_OPTIONS),
+                default=st.session_state["view_mode"],
+                key="view_mode_control",
+                label_visibility="collapsed",
+            )
+            if mode is None:
+                mode = STANDARD_MODE
+            st.session_state["view_mode"] = mode
+
+            st.caption(
+                "Standard keeps viewing clean. Technical reveals raw cosine similarity "
+                "scores and ML runtime diagnostics."
+            )
+            st.divider()
+            st.markdown("**About & privacy**")
+            st.caption(
+                "• **Title-only matching**: Messages are matched semantically against "
+                "indexed video titles using Multilingual MiniLM. Transcripts are not indexed."
+            )
+            st.caption(
+                "• **Private by design**: Reflections, pasted links, and playback "
+                "selections stay in session memory only and are never stored or logged."
+            )
+            st.caption(
+                "• **Embedded playback**: Video playback is provided by YouTube and "
+                "requires internet access. Use Open on YouTube if an embed is restricted."
+            )
+
+    return st.session_state["view_mode"], active_view

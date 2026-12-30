@@ -339,7 +339,7 @@ class TestStreamlitUIAppTest(unittest.TestCase):
             self.assertFalse(at.exception)
 
             md_std = self._all_markdown(at)
-            self.assertIn("Top 3 recommendations", md_std)
+            self.assertIn("3 messages on Peace", md_std)
             self.assertIn("#1", md_std)
             self.assertIn("#3", md_std)
             self.assertNotIn("Cosine similarity:", md_std)

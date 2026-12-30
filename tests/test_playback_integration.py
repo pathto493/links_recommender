@@ -122,11 +122,16 @@ class TestPlaybackIntegration(unittest.TestCase):
             self.assertEqual(mock_rec.call_count, 1)
             self.assertEqual(len(at.get("video")), 0)
             self.assertIsNone(at.session_state[EYPI_ACTIVE_VIDEO])
+            self.assertIn("3 messages found", self._all_markdown(at))
+
+            # Edit search restores preserved reflection without extra ML calls
+            at.button(key="mfvdex_edit_search_btn").click().run()
+            self.assertFalse(at.exception)
+            self.assertEqual(mock_rec.call_count, 1)
             self.assertEqual(
                 at.text_area(key="reflection_input").value,
                 "Seeking peace and wisdom",
             )
-            self.assertIn("Top 3 recommendations", self._all_markdown(at))
 
     def test_watch_by_link_valid_invalid_clear_and_view_switching(self) -> None:
         mock_rec = MagicMock(return_value=_mock_outcome())
@@ -178,12 +183,13 @@ class TestPlaybackIntegration(unittest.TestCase):
             at.session_state["eypi_view_control"] = VIEW_DISCOVER
             at.run()
             self.assertFalse(at.exception)
+            self.assertIn("3 messages found", self._all_markdown(at))
+            self.assertEqual(len(at.get("video")), 1)
+            at.button(key="mfvdex_edit_search_btn").click().run()
             self.assertEqual(
                 at.text_area(key="reflection_input").value,
                 "Trusting in grace",
             )
-            self.assertIn("Top 3 recommendations", self._all_markdown(at))
-            self.assertEqual(len(at.get("video")), 1)
 
             # Switch back to Watch by Link and Clear Link -> clears input, error, manual player
             at.session_state[EYPI_VIEW] = VIEW_WATCH_BY_LINK
@@ -211,7 +217,9 @@ class TestPlaybackIntegration(unittest.TestCase):
             at.button(key="eypi_watch_btn_1_0").click().run()
             self.assertEqual(len(at.get("video")), 1)
 
-            # New search clears stale recommendation player
+            # Close Watch, reopen composer, and run a new search -> clears stale selection
+            at.button(key="eypi_close_player_btn").click().run()
+            at.button(key="mfvdex_edit_search_btn").click().run()
             at.text_area(key="reflection_input").set_value("Second reflection").run()
             at.button(key="discover_submit_btn").click().run()
             self.assertFalse(at.exception)

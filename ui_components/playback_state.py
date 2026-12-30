@@ -25,6 +25,13 @@ EYPI_LINK_ERROR = "eypi_link_error"
 EYPI_VIEW = "eypi_view"
 EYPI_REFLECTION_DRAFT = "eypi_reflection_draft"
 
+# MFVDEX 1.1 minimal per-session navigation & presentation keys
+EYPI_COMPOSER_EXPANDED = "eypi_composer_expanded"
+EYPI_SUBMITTED_QUERY = "eypi_submitted_query"
+EYPI_SUBMITTED_TOPIC = "eypi_submitted_topic"
+EYPI_TOPICS_EXPANDED = "eypi_topics_expanded"
+EYPI_LAST_BROWSED_INDEX = "eypi_last_browsed_index"
+
 # Playback sources
 SOURCE_RECOMMENDATION = "recommendation"
 SOURCE_MANUAL = "manual"
@@ -38,7 +45,7 @@ MANUAL_DEFAULT_TITLE = "YouTube Video"
 
 
 def init_playback_state(state: MutableMapping[str, Any]) -> None:
-    """Initialize all EYPI session-state keys idempotently."""
+    """Initialize all EYPI and MFVDEX session-state keys idempotently."""
     if EYPI_ACTIVE_VIDEO not in state:
         state[EYPI_ACTIVE_VIDEO] = None
     if EYPI_SOURCE not in state:
@@ -55,6 +62,87 @@ def init_playback_state(state: MutableMapping[str, Any]) -> None:
         state[EYPI_VIEW] = VIEW_DISCOVER
     if EYPI_REFLECTION_DRAFT not in state:
         state[EYPI_REFLECTION_DRAFT] = ""
+    if EYPI_COMPOSER_EXPANDED not in state:
+        state[EYPI_COMPOSER_EXPANDED] = True
+    if EYPI_SUBMITTED_QUERY not in state:
+        state[EYPI_SUBMITTED_QUERY] = ""
+    if EYPI_SUBMITTED_TOPIC not in state:
+        state[EYPI_SUBMITTED_TOPIC] = None
+    if EYPI_TOPICS_EXPANDED not in state:
+        state[EYPI_TOPICS_EXPANDED] = False
+    if EYPI_LAST_BROWSED_INDEX not in state:
+        state[EYPI_LAST_BROWSED_INDEX] = None
+
+
+def detect_submitted_topic(
+    submitted_text: str | None,
+    topic_chips: Sequence[tuple[str, str]],
+) -> str | None:
+    """Return a matching topic label only when the submitted query is a pure topic selection.
+
+    Returns None for arbitrary free-text reflections so private reflections are never
+    displayed in headings, URLs, or summaries.
+    """
+    cleaned = (submitted_text or "").strip().lower()
+    if not cleaned:
+        return None
+    for topic, starter in topic_chips:
+        if cleaned == topic.strip().lower() or cleaned == starter.strip().lower():
+            return topic
+    return None
+
+
+def on_search_succeeded(
+    state: MutableMapping[str, Any],
+    submitted_text: str,
+    topic_chips: Sequence[tuple[str, str]],
+    has_results: bool,
+) -> None:
+    """Record submitted query metadata and collapse composer when results exist."""
+    init_playback_state(state)
+    state[EYPI_SUBMITTED_QUERY] = (submitted_text or "").strip()
+    state[EYPI_SUBMITTED_TOPIC] = detect_submitted_topic(submitted_text, topic_chips)
+    state[EYPI_COMPOSER_EXPANDED] = not has_results
+    state[EYPI_LAST_BROWSED_INDEX] = None
+
+
+def open_edit_search(state: MutableMapping[str, Any]) -> None:
+    """Expand the composer to edit the reflection while keeping prior results intact."""
+    init_playback_state(state)
+    state[EYPI_COMPOSER_EXPANDED] = True
+
+
+def cancel_edit_search(state: MutableMapping[str, Any], has_results: bool) -> None:
+    """Return to existing results without running a new search or relabelling results."""
+    init_playback_state(state)
+    if has_results:
+        state[EYPI_COMPOSER_EXPANDED] = False
+
+
+def toggle_topics_expanded(state: MutableMapping[str, Any]) -> bool:
+    """Toggle inline expansion of the secondary spiritual topic chips."""
+    init_playback_state(state)
+    updated = not bool(state.get(EYPI_TOPICS_EXPANDED, False))
+    state[EYPI_TOPICS_EXPANDED] = updated
+    return updated
+
+
+def get_up_next_indices(
+    recommendations: Sequence[dict[str, Any]] | None,
+    active_index: int | None,
+    limit: int = 2,
+) -> list[int]:
+    """Return up to `limit` other valid recommendation indices for quick switching in Watch."""
+    valid = get_valid_recommendation_indices(recommendations)
+    if not valid or limit <= 0:
+        return []
+    if active_index is None:
+        return valid[:limit]
+    after = [idx for idx in valid if idx > active_index]
+    before = [idx for idx in valid if idx < active_index]
+    # Prefer upcoming items first, then fall back to the nearest earlier items.
+    ordered = after + list(reversed(before))
+    return ordered[:limit]
 
 
 def set_active_view(state: MutableMapping[str, Any], view: str | None) -> str:
@@ -123,6 +211,7 @@ def select_recommendation(
     }
     state[EYPI_SOURCE] = SOURCE_RECOMMENDATION
     state[EYPI_ACTIVE_INDEX] = index
+    state[EYPI_LAST_BROWSED_INDEX] = index
     return True
 
 
@@ -241,6 +330,7 @@ def on_recommendations_updated(state: MutableMapping[str, Any]) -> None:
     """
     init_playback_state(state)
     state[EYPI_RESULT_GENERATION] = int(state.get(EYPI_RESULT_GENERATION, 0)) + 1
+    state[EYPI_LAST_BROWSED_INDEX] = None
     if state.get(EYPI_SOURCE) == SOURCE_RECOMMENDATION:
         close_player(state)
 
@@ -252,6 +342,10 @@ def on_reflection_cleared(state: MutableMapping[str, Any]) -> None:
     """
     init_playback_state(state)
     state[EYPI_REFLECTION_DRAFT] = ""
+    state[EYPI_SUBMITTED_QUERY] = ""
+    state[EYPI_SUBMITTED_TOPIC] = None
+    state[EYPI_COMPOSER_EXPANDED] = True
+    state[EYPI_LAST_BROWSED_INDEX] = None
     state[EYPI_RESULT_GENERATION] = int(state.get(EYPI_RESULT_GENERATION, 0)) + 1
     if state.get(EYPI_SOURCE) == SOURCE_RECOMMENDATION:
         close_player(state)
