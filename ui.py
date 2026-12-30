@@ -3,11 +3,10 @@ from __future__ import annotations
 
 import streamlit as st
 
-from engine import inspect_artifacts, recommend_with_metrics
+from engine import recommend_with_metrics
 from ui_components.cards import render_recommendation_cards
 from ui_components.composer import COUNT_KEY, REFLECTION_KEY, render_composer
-from ui_components.constants import DEFAULT_RESULT_COUNT, TECHNICAL_MODE, TOPIC_CHIPS
-from ui_components.diagnostics import render_diagnostics_panel
+from ui_components.constants import DEFAULT_RESULT_COUNT, TOPIC_CHIPS
 from ui_components.header import render_header
 from ui_components.playback_state import (
     EYPI_ACTIVE_INDEX,
@@ -194,10 +193,6 @@ else:
             f"Your {len(recommendations)} Discover {noun} and reflection remain preserved "
             "when you switch back to Discover."
         )
-
-if active_mode == TECHNICAL_MODE:
-    diagnostics = inspect_artifacts()
-    render_diagnostics_panel(diagnostics, last_metrics=last_metrics)
 
 # Single shared dismissible video modal (renders at most 1 embedded player)
 if isinstance(st.session_state.get(EYPI_ACTIVE_VIDEO), dict):

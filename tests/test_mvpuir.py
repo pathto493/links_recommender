@@ -235,18 +235,12 @@ class TestMVPUIRModalAppJourneys(unittest.TestCase):
             self.assertEqual(at.button(key="mfvdex_resume_last_btn").label, "Resume #5")
             self.assertEqual(mock_rec.call_count, 1)
 
-            # Unrelated rerun (mode toggle) must NOT reopen the dismissed modal!
-            at.session_state["view_mode"] = TECHNICAL_MODE
-            at.session_state["view_mode_control"] = TECHNICAL_MODE
+            # Unrelated rerun must NOT reopen the dismissed modal and stays in Standard mode
             at.run()
+            self.assertEqual(at.session_state["view_mode"], STANDARD_MODE)
+            self.assertNotIn("view_mode_control", at.session_state)
             self.assertEqual(len(at.get("video")), 0)
             self.assertIsNone(at.session_state[EYPI_ACTIVE_VIDEO])
-            self.assertEqual(mock_rec.call_count, 1)
-
-            # Switch back to Standard
-            at.session_state["view_mode"] = STANDARD_MODE
-            at.session_state["view_mode_control"] = STANDARD_MODE
-            at.run()
             self.assertEqual(mock_rec.call_count, 1)
 
     def test_more_watch_here_opens_modal_and_invalid_id_disables_watch(self) -> None:

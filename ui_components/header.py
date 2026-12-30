@@ -1,13 +1,9 @@
-"""Branded Eagles Wing responsive header, workflow switcher, and Settings popover."""
+"""Branded Eagles Wing responsive header, workflow switcher, and About popover."""
 from __future__ import annotations
 
 import streamlit as st
 
-from ui_components.constants import (
-    MODE_OPTIONS,
-    STANDARD_MODE,
-    TECHNICAL_MODE,
-)
+from ui_components.constants import STANDARD_MODE
 from ui_components.playback_state import (
     EYPI_VIEW,
     VIEW_OPTIONS,
@@ -38,20 +34,13 @@ def build_header_html(is_technical: bool = False) -> str:
 
 
 def render_header() -> tuple[str, str]:
-    """Render the responsive Eagles Wing header, workflow tabs, and Settings popover.
+    """Render the responsive Eagles Wing header, workflow tabs, and About popover.
 
-    Returns (active_mode, active_view).
-    - Desktop shows the Midnight Gold hero banner with subtitle and privacy note.
-    - Mobile compacts the header to a clean wordmark + Settings row and Discover / Watch by Link bar.
-    - Standard/Technical mode, privacy details, and title-only matching disclosure live
-      inside the accessible Settings popover (always mounted for state continuity).
+    Always runs in Standard mode. Returns (STANDARD_MODE, active_view).
     """
-    if "view_mode" not in st.session_state:
-        st.session_state["view_mode"] = STANDARD_MODE
+    st.session_state["view_mode"] = STANDARD_MODE
 
-    is_technical = st.session_state.get("view_mode") == TECHNICAL_MODE
-
-    st.markdown(build_header_html(is_technical=is_technical), unsafe_allow_html=True)
+    st.markdown(build_header_html(is_technical=False), unsafe_allow_html=True)
 
     with st.container(
         horizontal=True,
@@ -69,29 +58,11 @@ def render_header() -> tuple[str, str]:
         )
         active_view = set_active_view(st.session_state, selected_view)
 
-        settings_label = "Settings · Tech" if is_technical else "Settings"
         with st.popover(
-            settings_label,
-            icon=":material/tune:",
+            "About",
+            icon=":material/info:",
             key="mfvdex_settings_popover",
         ):
-            st.markdown("**Display mode**")
-            mode = st.segmented_control(
-                "View mode",
-                options=list(MODE_OPTIONS),
-                default=st.session_state["view_mode"],
-                key="view_mode_control",
-                label_visibility="collapsed",
-            )
-            if mode is None:
-                mode = STANDARD_MODE
-            st.session_state["view_mode"] = mode
-
-            st.caption(
-                "Standard keeps viewing clean. Technical reveals raw cosine similarity "
-                "scores and ML runtime diagnostics."
-            )
-            st.divider()
             st.markdown("**About & privacy**")
             st.caption(
                 "• **Title-only matching**: Messages are matched semantically against "
@@ -106,4 +77,4 @@ def render_header() -> tuple[str, str]:
                 "requires internet access. Use Open on YouTube if an embed is restricted."
             )
 
-    return st.session_state["view_mode"], active_view
+    return STANDARD_MODE, active_view

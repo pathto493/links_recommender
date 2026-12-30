@@ -108,13 +108,11 @@ class TestPlaybackIntegration(unittest.TestCase):
             self.assertEqual(mock_rec.call_count, 1)
             self.assertEqual(at.session_state[EYPI_ACTIVE_INDEX], 1)
 
-            # Switch to Technical mode -> active video identity preserved
-            at.session_state["view_mode"] = TECHNICAL_MODE
-            at.session_state["view_mode_control"] = TECHNICAL_MODE
+            # Standard mode stays active without Technical toggle; active video preserved
             at.run()
             self.assertFalse(at.exception)
             self.assertEqual(len(at.get("video")), 1)
-            self.assertIn("Cosine similarity:", self._all_markdown(at))
+            self.assertNotIn("Cosine similarity:", self._all_markdown(at))
 
             # Close player -> player removed, results & reflection preserved, no ML rerun
             at.button(key="eypi_close_player_btn").click().run()

@@ -355,17 +355,11 @@ class TestMFVDEXAppJourneys(unittest.TestCase):
             self.assertEqual(at.session_state[EYPI_ACTIVE_INDEX], 1)
             self.assertIn("2 of 3", self._all_markdown(at))
 
-            # Switch Standard -> Technical -> Standard without extra ML calls
-            at.session_state["view_mode"] = TECHNICAL_MODE
-            at.session_state["view_mode_control"] = TECHNICAL_MODE
+            # Rerunning stays in Standard mode without extra ML calls or Technical clutter
             at.run()
-            self.assertIn("Cosine similarity: 0.8500", self._all_markdown(at))
-            self.assertEqual(len(at.get("video")), 1)
-
-            at.session_state["view_mode"] = STANDARD_MODE
-            at.session_state["view_mode_control"] = STANDARD_MODE
-            at.run()
+            self.assertEqual(at.session_state["view_mode"], STANDARD_MODE)
             self.assertNotIn("Cosine similarity:", self._all_markdown(at))
+            self.assertEqual(len(at.get("video")), 1)
             self.assertEqual(mock_rec.call_count, 1)
 
 
