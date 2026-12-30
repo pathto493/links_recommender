@@ -743,7 +743,9 @@ div[data-testid="stSpinner"] {{
 .st-key-eypi_video_frame iframe,
 .st-key-eypi_video_frame video {{
     border-radius: var(--ew-radius-md);
+    width: 100% !important;
     max-width: 100%;
+    height: 410px !important;
 }}
 
 .ew-player-fallback-note {{
@@ -1155,6 +1157,11 @@ div[data-testid="stDialog"] div[data-testid="stLinkButton"] a:hover {{
 
     .st-key-eypi_video_frame {{
         max-width: 100%;
+    }}
+
+    .st-key-eypi_video_frame iframe,
+    .st-key-eypi_video_frame video {{
+        height: 250px !important;
     }}
 
     div[data-testid="stDialog"] button,
