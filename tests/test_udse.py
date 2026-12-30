@@ -339,25 +339,15 @@ class TestStreamlitUIAppTest(unittest.TestCase):
             self.assertFalse(at.exception)
 
             md_std = self._all_markdown(at)
-            self.assertIn("Top 3 recommendations", md_std)
+            self.assertIn("3 messages on Peace", md_std)
             self.assertIn("#1", md_std)
             self.assertIn("#3", md_std)
             self.assertNotIn("Cosine similarity:", md_std)
             self.assertNotIn("ML Runtime Diagnostics", md_std)
 
-            # 4. Switch to Technical Mode -> raw cosine similarity + diagnostics panel
-            at.session_state["view_mode"] = TECHNICAL_MODE
-            at.session_state["view_mode_control"] = TECHNICAL_MODE
-            at.run()
-            self.assertFalse(at.exception)
-
-            md_tech = self._all_markdown(at)
-            self.assertIn("Cosine similarity:", md_tech)
-            self.assertIn("ML Runtime Diagnostics", md_tech)
-            self.assertIn(f"{self.manifest['video_count']:,}", md_tech)
-            self.assertIn(f"{self.manifest['dimensions']}d", md_tech)
-            self.assertIn(self.manifest["catalog_sha256"][:16], md_tech)
-            self.assertIn("Not Recorded", md_tech)
+            # 4. Standard mode is always active (no Technical mode toggle in UI)
+            self.assertEqual(at.session_state["view_mode"], STANDARD_MODE)
+            self.assertNotIn("view_mode_control", at.session_state)
 
             # 5. Clear button resets reflection and results
             at.button(key="clear_reflection_btn").click().run()

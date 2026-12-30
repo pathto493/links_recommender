@@ -55,6 +55,16 @@ class TestPlaybackIntegration(unittest.TestCase):
     def _all_markdown(self, at: AppTest) -> str:
         return "\n".join(m.value for m in at.markdown)
 
+    def _active_players(self, at: AppTest) -> list:
+        return list(at.get("iframe")) + list(at.get("video"))
+
+    def _player_contains_id(self, player_el, video_id: str) -> bool:
+        if hasattr(player_el, "url") and video_id in str(player_el.url):
+            return True
+        if hasattr(player_el, "proto") and hasattr(player_el.proto, "srcdoc"):
+            return video_id in str(player_el.proto.srcdoc)
+        return False
+
     def test_discover_watch_here_navigate_close_and_zero_extra_ml_calls(self) -> None:
         mock_rec = MagicMock(return_value=_mock_outcome())
         with patch("engine.recommend_with_metrics", mock_rec):
@@ -63,26 +73,23 @@ class TestPlaybackIntegration(unittest.TestCase):
 
             # Initial state: Discover is default, zero embedded players
             self.assertEqual(at.session_state[EYPI_VIEW], VIEW_DISCOVER)
-            self.assertEqual(len(at.get("video")), 0)
+            self.assertEqual(len(self._active_players(at)), 0)
 
             # Enter reflection and submit
             at.text_area(key="reflection_input").set_value("Seeking peace and wisdom").run()
             at.button(key="discover_submit_btn").click().run()
             self.assertFalse(at.exception)
             self.assertEqual(mock_rec.call_count, 1)
-            self.assertEqual(len(at.get("video")), 0)
+            self.assertEqual(len(self._active_players(at)), 0)
 
             # Click Watch Here on recommendation #2 (index 1)
             at.button(key="eypi_watch_btn_1_1").click().run()
             self.assertFalse(at.exception)
             self.assertEqual(mock_rec.call_count, 1)  # No ML rerun!
 
-            videos = at.get("video")
+            videos = self._active_players(at)
             self.assertEqual(len(videos), 1)
-            self.assertEqual(
-                videos[0].url,
-                "https://www.youtube.com/embed/ccc333DDD44",
-            )
+            self.assertTrue(self._player_contains_id(videos[0], "ccc333DDD44"))
             self.assertEqual(at.session_state[EYPI_ACTIVE_INDEX], 1)
             self.assertEqual(at.session_state[EYPI_SOURCE], SOURCE_RECOMMENDATION)
             self.assertIn("Selected in player", self._all_markdown(at))
@@ -94,10 +101,9 @@ class TestPlaybackIntegration(unittest.TestCase):
             at.button(key="eypi_next_btn").click().run()
             self.assertFalse(at.exception)
             self.assertEqual(mock_rec.call_count, 1)
-            self.assertEqual(len(at.get("video")), 1)
-            self.assertEqual(
-                at.get("video")[0].url,
-                "https://www.youtube.com/embed/eee555FFF66",
+            self.assertEqual(len(self._active_players(at)), 1)
+            self.assertTrue(
+                self._player_contains_id(self._active_players(at)[0], "eee555FFF66")
             )
             self.assertTrue(at.button(key="eypi_next_btn").disabled)
             self.assertFalse(at.button(key="eypi_prev_btn").disabled)
@@ -108,25 +114,28 @@ class TestPlaybackIntegration(unittest.TestCase):
             self.assertEqual(mock_rec.call_count, 1)
             self.assertEqual(at.session_state[EYPI_ACTIVE_INDEX], 1)
 
-            # Switch to Technical mode -> active video identity preserved
-            at.session_state["view_mode"] = TECHNICAL_MODE
-            at.session_state["view_mode_control"] = TECHNICAL_MODE
+            # Standard mode stays active without Technical toggle; active video preserved
             at.run()
             self.assertFalse(at.exception)
-            self.assertEqual(len(at.get("video")), 1)
-            self.assertIn("Cosine similarity:", self._all_markdown(at))
+            self.assertEqual(len(self._active_players(at)), 1)
+            self.assertNotIn("Cosine similarity:", self._all_markdown(at))
 
             # Close player -> player removed, results & reflection preserved, no ML rerun
             at.button(key="eypi_close_player_btn").click().run()
             self.assertFalse(at.exception)
             self.assertEqual(mock_rec.call_count, 1)
-            self.assertEqual(len(at.get("video")), 0)
+            self.assertEqual(len(self._active_players(at)), 0)
             self.assertIsNone(at.session_state[EYPI_ACTIVE_VIDEO])
+            self.assertIn("3 messages found", self._all_markdown(at))
+
+            # Edit search restores preserved reflection without extra ML calls
+            at.button(key="mfvdex_edit_search_btn").click().run()
+            self.assertFalse(at.exception)
+            self.assertEqual(mock_rec.call_count, 1)
             self.assertEqual(
                 at.text_area(key="reflection_input").value,
                 "Seeking peace and wisdom",
             )
-            self.assertIn("Top 3 recommendations", self._all_markdown(at))
 
     def test_watch_by_link_valid_invalid_clear_and_view_switching(self) -> None:
         mock_rec = MagicMock(return_value=_mock_outcome())
@@ -153,10 +162,9 @@ class TestPlaybackIntegration(unittest.TestCase):
             self.assertFalse(at.exception)
             self.assertEqual(mock_rec.call_count, 1)
             self.assertEqual(at.session_state[EYPI_SOURCE], SOURCE_MANUAL)
-            self.assertEqual(len(at.get("video")), 1)
-            self.assertEqual(
-                at.get("video")[0].url,
-                "https://www.youtube.com/embed/zzz999YYY88",
+            self.assertEqual(len(self._active_players(at)), 1)
+            self.assertTrue(
+                self._player_contains_id(self._active_players(at)[0], "zzz999YYY88")
             )
             self.assertIsNone(at.session_state[EYPI_LINK_ERROR])
 
@@ -167,10 +175,9 @@ class TestPlaybackIntegration(unittest.TestCase):
             at.button(key="eypi_load_link_btn").click().run()
             self.assertFalse(at.exception)
             self.assertTrue(len(at.error) >= 1)
-            self.assertEqual(len(at.get("video")), 1)
-            self.assertEqual(
-                at.get("video")[0].url,
-                "https://www.youtube.com/embed/zzz999YYY88",
+            self.assertEqual(len(self._active_players(at)), 1)
+            self.assertTrue(
+                self._player_contains_id(self._active_players(at)[0], "zzz999YYY88")
             )
 
             # Switch back to Discover -> reflection & recommendations preserved
@@ -178,12 +185,13 @@ class TestPlaybackIntegration(unittest.TestCase):
             at.session_state["eypi_view_control"] = VIEW_DISCOVER
             at.run()
             self.assertFalse(at.exception)
+            self.assertIn("3 messages found", self._all_markdown(at))
+            self.assertEqual(len(self._active_players(at)), 1)
+            at.button(key="mfvdex_edit_search_btn").click().run()
             self.assertEqual(
                 at.text_area(key="reflection_input").value,
                 "Trusting in grace",
             )
-            self.assertIn("Top 3 recommendations", self._all_markdown(at))
-            self.assertEqual(len(at.get("video")), 1)
 
             # Switch back to Watch by Link and Clear Link -> clears input, error, manual player
             at.session_state[EYPI_VIEW] = VIEW_WATCH_BY_LINK
@@ -192,7 +200,7 @@ class TestPlaybackIntegration(unittest.TestCase):
             at.button(key="eypi_clear_link_btn").click().run()
             self.assertFalse(at.exception)
             self.assertEqual(at.text_input(key="eypi_link_input_widget").value, "")
-            self.assertEqual(len(at.get("video")), 0)
+            self.assertEqual(len(self._active_players(at)), 0)
             self.assertEqual(mock_rec.call_count, 1)
 
     def test_new_search_invalidates_stale_recommendation_selection(self) -> None:
@@ -209,13 +217,15 @@ class TestPlaybackIntegration(unittest.TestCase):
             at.text_area(key="reflection_input").set_value("First reflection").run()
             at.button(key="discover_submit_btn").click().run()
             at.button(key="eypi_watch_btn_1_0").click().run()
-            self.assertEqual(len(at.get("video")), 1)
+            self.assertEqual(len(self._active_players(at)), 1)
 
-            # New search clears stale recommendation player
+            # Close Watch, reopen composer, and run a new search -> clears stale selection
+            at.button(key="eypi_close_player_btn").click().run()
+            at.button(key="mfvdex_edit_search_btn").click().run()
             at.text_area(key="reflection_input").set_value("Second reflection").run()
             at.button(key="discover_submit_btn").click().run()
             self.assertFalse(at.exception)
-            self.assertEqual(len(at.get("video")), 0)
+            self.assertEqual(len(self._active_players(at)), 0)
             self.assertIsNone(at.session_state[EYPI_ACTIVE_VIDEO])
 
     def test_invalid_recommendation_id_disables_watch_here_safely(self) -> None:

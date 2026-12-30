@@ -82,18 +82,14 @@ def render_diagnostics_panel(
             f'Artifact check error: {html.escape(str(diagnostics["error"]))}</p>'
         )
 
-    st.markdown(
-        f"""
-        <div class="ew-diag-card">
-            <div class="ew-diag-header">
-                <h3 class="ew-diag-title">ML Runtime Diagnostics</h3>
-                <span class="{status_cls}">{html.escape(status_text)}</span>
-            </div>
-            {error_banner}
-            <div class="ew-diag-grid">
-                {''.join(cards_html)}
-            </div>
-        </div>
-        """,
-        unsafe_allow_html=True,
+    diag_html = (
+        '<div class="ew-diag-card">'
+        '<div class="ew-diag-header">'
+        '<h3 class="ew-diag-title">ML Runtime Diagnostics</h3>'
+        f'<span class="{status_cls}">{html.escape(status_text)}</span>'
+        "</div>"
+        f"{error_banner}"
+        f'<div class="ew-diag-grid">{"".join(cards_html)}</div>'
+        "</div>"
     )
+    st.markdown(diag_html, unsafe_allow_html=True)

@@ -2,8 +2,14 @@
 
 A lightweight, database-free Python and Streamlit video discovery application powered by precomputed multilingual sentence embeddings (`paraphrase-multilingual-MiniLM-L12-v2`) and cosine similarity retrieval. It does **not** modify the separate Eagles Wing React application.
 
-## Features (UDSE 1.0 & EYPI 1.0)
+## Features (UDSE 1.0, EYPI 1.0 & MFVDEX 1.1)
 
+- **Mobile-First Discovery & One-Handed Navigation (MFVDEX 1.1)**:
+  - **Compact Mobile Header & Settings**: Replaces the tall mobile hero with a compact Eagles Wing wordmark, safe top spacing to prevent Streamlit toolbar/Deploy overlap, a clear `Discover / Watch by Link` switcher, and a **Settings** popover housing `Standard / Technical` mode, privacy notice, and title-only matching disclosure (preserving the full Midnight Gold hero on desktop).
+  - **Compact Composer & Wrapping Topics**: Shows 4 initial wrapping topic chips (`Grace`, `Faith`, `Healing`, `Peace`) plus `+6 more` / `Fewer topics` inline expansion (keeping any selected hidden topic visible after collapse), compact `3 / 6 / 10` count control (default `6`), gold **Find messages** CTA, and example reflections behind a disclosure.
+  - **Collapsed Search Summary**: After a successful search, collapses the composer into a privacy-safe summary (`6 messages on Faith` for topic searches or `6 messages found` for free text—never echoing private reflections), with **Edit search**, **Cancel** (without re-running ML or relabelling results), **Resume #N**, and **Clear**.
+  - **Compact Ranked Results & Consolidated Actions**: Displays compact 96×60-thumbnail ranked rows on phones (2-column on tablets, 3-column grid on desktop) with a native title selection target and a `⋯` **More** popover for Share, copyable canonical link, **Open on YouTube ↗**, and Technical cosine similarity scores.
+  - **Focused Watch & Queue Browsing**: Selecting any row immediately opens the single shared `st.video()` Watch view with `Close`, thumb-reachable `← Previous` / `5 of 6` / `Next →`, **All N** queue dialog (`st.dialog`), **Share**, **Open on YouTube ↗**, and up to 2 compact **More from your search** recommendations—with zero extra ML inference.
 - **Unified Design System**: Deep navy and champagne-gold Midnight Gold visual identity, accessible contrast, and responsive desktop and mobile layouts using Streamlit-native components with scoped CSS (`ui_components/theme.py` + `.streamlit/config.toml`).
 - **Discover & Watch Here (Embedded YouTube Playback)**: Enter a reflection, generate recommendations (`3 / 6 / 10`), and click **▶ Watch Here** on any card to watch directly inside a single shared **Now Playing** panel powered by Streamlit's native `st.video()` YouTube embed—without losing your reflection or recommendation list and without rerunning ML inference.
 - **Previous & Next Navigation**: Step forward and backward through the current recommendation ranking directly from the **Now Playing** panel (no wraparound, skips invalid IDs safely, preserves ranking and scores).
@@ -24,7 +30,7 @@ A lightweight, database-free Python and Streamlit video discovery application po
 - `api.py` — Standalone FastAPI adapter with strict validation, streaming size limits, and rate limiting.
 - `ui.py` & `ui_components/` — Modular presentation layer (`theme.py`, `constants.py`, `header.py`, `composer.py`, `cards.py`, `playback_state.py`, `player.py`, `states.py`, `diagnostics.py`).
 - `build_index.py` — Offline index builder (CPU or Apple M4 MPS) generating `artifacts/manifest.json`, `artifacts/catalog.json`, and `artifacts/embeddings.npy`.
-- `docs/EYPI_1_0_IMPLEMENTATION.md` & `docs/EYPI_1_0_QUALIFICATION.md` — EYPI 1.0 architecture, state-transition reference, and bounded qualification report.
+- `docs/EYPI_1_0_IMPLEMENTATION.md`, `docs/EYPI_1_0_QUALIFICATION.md`, `docs/MFVDEX_1_1_QUALIFICATION.md`, `docs/MVPUIR_1_1_1_IMPLEMENTATION.md` & `docs/MVPUIR_1_1_1_QUALIFICATION.md` — EYPI 1.0, MFVDEX 1.1, and MVPUIR 1.1.1 architecture, defect root-cause, and qualification reports.
 
 ## Local Setup & Runtime (macOS)
 
@@ -72,6 +78,8 @@ Run the full offline unit test suite (no model download required):
 ```
 
 Tests cover:
+- `tests/test_mvpuir.py` — Regression suite for header HTML safety, explicit Watch CTA, compact More popover, shared dismissible video modal, integrated queue, and dismissal state cleanup.
+- `tests/test_mfvdex.py` — Pure-state and Streamlit `AppTest` verification of MFVDEX 1.1 compact topics, privacy-safe collapsed summary, Edit/Cancel search, focused Watch, `All N` queue dialog, Up Next, last-browsed resume, lost-widget-key recovery, and zero extra ML inference.
 - `tests/test_youtube_utils.py` — 31 unit tests for YouTube video ID and URL validation, canonical normalization, security rejections, and zero Streamlit/ML import isolation.
 - `tests/test_playback_state.py` — Playback state transitions, Previous/Next bounds, invalid-ID skipping, duplicate-ID positional identity, and Clear/New-Search/view-switch isolation.
 - `tests/test_playback_integration.py` — Headless Streamlit `AppTest` verification of Discover, Watch Here, single-player enforcement, navigation, Close, Watch by Link, and zero extra ML calls.

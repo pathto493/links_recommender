@@ -52,10 +52,10 @@ html, body, .stApp, [data-testid="stAppViewContainer"] {{
 
 .block-container {{
     max-width: 1080px;
-    padding-top: 1.1rem;
-    padding-bottom: 2.25rem;
-    padding-left: 1.35rem;
-    padding-right: 1.35rem;
+    padding-top: calc(2.15rem + env(safe-area-inset-top, 0px));
+    padding-bottom: calc(2rem + env(safe-area-inset-bottom, 0px));
+    padding-left: max(1.15rem, env(safe-area-inset-left, 0px));
+    padding-right: max(1.15rem, env(safe-area-inset-right, 0px));
 }}
 
 /* Hide default Streamlit chrome clutter while keeping accessibility */
@@ -81,10 +81,38 @@ hr {{
     background-color: var(--ew-hero);
     color: var(--ew-text);
     border-radius: var(--ew-radius-lg);
-    padding: 1.2rem 1.55rem;
+    padding: 1.05rem 1.45rem;
     border: 1px solid var(--ew-border);
     border-top: 2px solid var(--ew-gold);
-    margin-bottom: 0.75rem;
+    margin-bottom: 0.6rem;
+}}
+
+.ew-header-top-row {{
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+}}
+
+.ew-mode-pill {{
+    display: inline-block;
+    background-color: var(--ew-gold-subtle);
+    color: var(--ew-gold);
+    border: 1px solid var(--ew-gold-border);
+    border-radius: 999px;
+    padding: 0.1rem 0.55rem;
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+}}
+
+.ew-brand-mobile-note {{
+    display: none;
+    font-size: 0.78rem;
+    line-height: 1.35;
+    color: var(--ew-muted);
+    margin: 0.18rem 0 0 0;
 }}
 
 .ew-brand-kicker {{
@@ -863,25 +891,258 @@ div[data-testid="stTextInput"] input:focus-visible {{
     box-shadow: none;
 }}
 
+/* MFVDEX 1.1 & MVPUIR 1.1.1 — Compact Search Summary, Non-Overlapping Rows & Video Modal */
+.ew-summary-text {{
+    min-width: 0;
+}}
+
+.ew-summary-title {{
+    font-size: 1.02rem;
+    font-weight: 700;
+    line-height: 1.28;
+    color: var(--ew-text);
+    margin: 0;
+}}
+
+.ew-summary-note {{
+    font-size: 0.78rem;
+    line-height: 1.3;
+    color: var(--ew-muted);
+    margin: 0.12rem 0 0 0;
+}}
+
+.st-key-mfvdex_search_summary {{
+    margin-bottom: 0.4rem;
+}}
+
+.st-key-mfvdex_topics_toggle_btn button {{
+    color: var(--ew-gold) !important;
+    font-size: 0.83rem !important;
+    font-weight: 600 !important;
+    padding: 0.25rem 0.55rem !important;
+}}
+
+/* Recommendation preview: vertical card on desktop (>768px), horizontal non-overlapping row on mobile */
+.ew-rec-preview {{
+    display: flex;
+    flex-direction: column;
+    gap: 0.55rem;
+    width: 100%;
+    min-width: 0;
+}}
+
+.ew-rec-thumb {{
+    position: relative;
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    background-color: var(--ew-hero);
+    border: 1px solid var(--ew-border);
+    border-radius: 10px;
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}}
+
+.ew-rec-preview--selected .ew-rec-thumb {{
+    border: 2px solid var(--ew-gold);
+}}
+
+.ew-rec-info {{
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 0.22rem;
+}}
+
+.ew-rec-title {{
+    font-size: 0.96rem;
+    font-weight: 650;
+    line-height: 1.36;
+    color: var(--ew-text);
+    margin: 0;
+    display: -webkit-box;
+    -webkit-line-clamp: 3;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    overflow-wrap: break-word;
+    word-break: normal;
+}}
+
+.ew-rec-sub {{
+    font-size: 0.78rem;
+    line-height: 1.3;
+    color: var(--ew-muted);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}}
+
+.ew-inline-status {{
+    display: inline-block;
+    align-self: flex-start;
+    border-radius: 999px;
+    padding: 0.08rem 0.48rem;
+    font-size: 0.69rem;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+}}
+
+.ew-inline-status--selected {{
+    background-color: var(--ew-gold);
+    color: var(--ew-bg);
+}}
+
+.ew-inline-status--last {{
+    background-color: var(--ew-gold-subtle);
+    color: var(--ew-gold);
+    border: 1px solid var(--ew-gold-border);
+}}
+
+/* Tight card internal spacing */
+[class*="st-key-mfvdex_rec_card_"] {{
+    padding: 0.55rem 0.65rem !important;
+    border-radius: var(--ew-radius-md) !important;
+}}
+
+[class*="st-key-mfvdex_rec_card_"] div[data-testid="stVerticalBlock"] {{
+    gap: 0.45rem !important;
+}}
+
+[class*="st-key-mfvdex_more_"] button {{
+    min-width: 44px !important;
+    min-height: 40px !important;
+    padding: 0.2rem 0.55rem !important;
+}}
+
+.ew-watch-position {{
+    font-size: 0.86rem;
+    font-weight: 700;
+    color: var(--ew-gold);
+    white-space: nowrap;
+    text-align: center;
+    padding: 0 0.45rem;
+}}
+
+/* Scoped Midnight Gold Dialog Styling (st.dialog) */
+div[data-testid="stDialog"] div[role="dialog"] {{
+    background-color: var(--ew-surface);
+    border: 1px solid var(--ew-border);
+    border-top: 2px solid var(--ew-gold);
+    border-radius: var(--ew-radius-lg);
+    color: var(--ew-text);
+    max-height: 90dvh;
+    overflow-y: auto;
+}}
+
+div[data-testid="stDialog"] div[data-testid="stLinkButton"] a {{
+    background-color: transparent !important;
+    color: var(--ew-text) !important;
+    border: 1px solid var(--ew-border) !important;
+    font-weight: 500 !important;
+    font-size: 0.85rem !important;
+}}
+
+div[data-testid="stDialog"] div[data-testid="stLinkButton"] a p {{
+    color: inherit !important;
+    font-weight: 500 !important;
+}}
+
+div[data-testid="stDialog"] div[data-testid="stLinkButton"] a:hover {{
+    background-color: var(--ew-gold-subtle) !important;
+    border-color: var(--ew-gold) !important;
+    color: var(--ew-gold) !important;
+}}
+
+/* Tablet intermediate 2-column layout */
+@media (min-width: 641px) and (max-width: 960px) {{
+    .st-key-eypi_cards_grid div[data-testid="stHorizontalBlock"] {{
+        flex-wrap: wrap !important;
+    }}
+    .st-key-eypi_cards_grid div[data-testid="stHorizontalBlock"] > div[data-testid="stColumn"] {{
+        flex: 1 1 calc(50% - 0.75rem) !important;
+        min-width: calc(50% - 0.75rem) !important;
+    }}
+}}
+
 @media (max-width: 768px) {{
     .block-container {{
-        padding-top: 0.75rem;
-        padding-bottom: 1.75rem;
-        padding-left: 0.85rem;
-        padding-right: 0.85rem;
+        padding-top: calc(1.95rem + env(safe-area-inset-top, 0px));
+        padding-bottom: calc(1.5rem + env(safe-area-inset-bottom, 0px));
+        padding-left: max(0.8rem, env(safe-area-inset-left, 0px));
+        padding-right: max(0.8rem, env(safe-area-inset-right, 0px));
     }}
 
     .ew-header-card {{
-        padding: 1rem 1.05rem;
-        margin-bottom: 0.6rem;
+        padding: 0.45rem 0.75rem;
+        margin-bottom: 0.35rem;
+        border-radius: var(--ew-radius-md);
     }}
 
-    .ew-brand-title {{
-        font-size: 1.3rem;
+    .ew-brand-kicker {{
+        margin-bottom: 0;
+        font-size: 0.74rem;
     }}
 
+    .ew-brand-title,
     .ew-brand-subtitle {{
-        font-size: 0.86rem;
+        display: none;
+    }}
+
+    div[data-testid="stTextArea"] textarea {{
+        min-height: 76px !important;
+        font-size: 0.96rem;
+        padding: 0.6rem 0.75rem;
+    }}
+
+    /* Tight vertical list spacing on mobile */
+    .st-key-eypi_cards_grid div[data-testid="stVerticalBlock"] {{
+        gap: 0.5rem !important;
+    }}
+
+    [class*="st-key-mfvdex_rec_card_"] {{
+        padding: 0.48rem 0.55rem !important;
+    }}
+
+    [class*="st-key-mfvdex_rec_card_"] div[data-testid="stVerticalBlock"] {{
+        gap: 0.38rem !important;
+    }}
+
+    /* Non-overlapping horizontal mobile row: 96x60 thumb left + wrapping title right */
+    .ew-rec-preview {{
+        flex-direction: row;
+        align-items: flex-start;
+        gap: 0.7rem;
+    }}
+
+    .ew-rec-thumb {{
+        width: 96px;
+        height: 60px;
+        aspect-ratio: auto;
+        border-radius: 8px;
+    }}
+
+    .ew-rec-thumb .ew-rank-badge {{
+        top: 0.2rem;
+        left: 0.2rem;
+        padding: 0.05rem 0.36rem;
+        font-size: 0.68rem;
+    }}
+
+    .ew-rec-title {{
+        font-size: 0.92rem;
+        line-height: 1.32;
+        -webkit-line-clamp: 3;
+    }}
+
+    /* Mobile modal sizing */
+    div[data-testid="stDialog"] div[role="dialog"] {{
+        width: 95vw !important;
+        max-width: 95vw !important;
+        max-height: 90dvh !important;
+        margin: 0.5rem auto !important;
     }}
 
     .ew-card-title {{
@@ -889,19 +1150,28 @@ div[data-testid="stTextInput"] input:focus-visible {{
     }}
 
     .ew-player-title {{
-        font-size: 1.04rem;
+        font-size: 1.02rem;
     }}
 
     .st-key-eypi_video_frame {{
         max-width: 100%;
     }}
 
+    div[data-testid="stDialog"] button,
+    div[data-testid="stDialog"] a,
     .st-key-eypi_now_playing_panel button,
     .st-key-eypi_now_playing_panel a,
-    .st-key-eypi_cards_grid button,
-    .st-key-eypi_cards_grid a,
-    .st-key-eypi_watch_by_link_panel button {{
+    .st-key-eypi_watch_by_link_panel button,
+    .st-key-mfvdex_search_summary button,
+    .st-key-mfvdex_topbar button,
+    [class*="st-key-eypi_watch_btn_"] button,
+    [class*="st-key-mfvdex_more_"] button {{
         min-height: 44px;
+    }}
+
+    .st-key-mfvdex_topic_chips button {{
+        min-height: 40px;
+        padding: 0.25rem 0.7rem;
     }}
 
     .ew-diag-grid {{
