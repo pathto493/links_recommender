@@ -1,7 +1,7 @@
 {
   "model": "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2",
-  "catalog_sha256": "c825d1b5a974e8b4a864aa4ae3e821f7cd6713a4e3156402109cfbdf500b0c6c",
-  "video_count": 1422,
+  "catalog_sha256": "0e4eab2957b283c9bc7d4a2629aa3a1461d93dfc0d94924af7ac90932cf977a6",
+  "video_count": 1663,
   "dimensions": 384,
   "index_format": "normalized-f32-cosine-v1"
 }
